@@ -1,0 +1,3333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bishop Richard Messages Dashboard</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --gold: #F5C518;
+  --gold-dark: #D4A017;
+  --gold-light: #FFF8DC;
+  --card-header: #1e3a5f;
+  --ink: #1a1a1a;
+  --ink-light: #2d2d2d;
+  --ink-muted: #555;
+  --ink-faint: #888;
+  --surface: #fff;
+  --surface2: #f8f8f6;
+  --surface3: #f0efeb;
+  --border: rgba(0,0,0,0.1);
+  --border-strong: rgba(0,0,0,0.2);
+  --radius: 8px;
+  --radius-lg: 12px;
+  --font: 'Georgia', serif;
+  --font-sans: 'Trebuchet MS', sans-serif;
+}
+body { font-family: var(--font-sans); background: var(--surface2); color: var(--ink); min-height: 100vh; }
+
+/* HEADER */
+header { background: var(--card-header); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
+.header-inner { max-width: 1200px; margin: 0 auto; padding: 0 24px; height: 68px; display: flex; align-items: center; gap: 16px; position: relative; }
+.header-today { display: none; flex-direction: row; align-items: center; gap: 8px; background: rgba(255,255,255,0.1); border-radius: 8px; padding: 6px 14px; position: fixed; left: 16px; top: 10px; z-index: 101; }
+.header-today-num { font-size: 22px; font-weight: 900; color: var(--gold); font-family: var(--font-sans); line-height: 1; }
+.header-today-label { font-size: 10px; color: rgba(255,255,255,0.65); text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.3; }
+.header-today-time { font-size: 11px; color: rgba(255,255,255,0.5); }
+.header-title { font-family: var(--font); font-size: 22px; font-weight: bold; color: #fff; text-align: center; cursor: pointer; flex: 1; }
+.header-title span { font-size: 12px; font-weight: normal; display: block; color: rgba(255,255,255,0.6); font-family: var(--font-sans); margin-top: 2px; }
+.header-date { font-size: 11px; color: rgba(255,255,255,0.6); white-space: nowrap; position: fixed; top: 8px; right: 16px; line-height: 1.4; z-index: 101; text-align: right; }
+.header-right { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.search-wrap { position: relative; }
+.search-wrap input { width: 190px; padding: 7px 10px 7px 30px; border: 1px solid rgba(255,255,255,0.2); border-radius: var(--radius); font-size: 13px; background: rgba(255,255,255,0.1); font-family: var(--font-sans); color: #fff; }
+.search-wrap input::placeholder { color: rgba(255,255,255,0.4); }
+.search-wrap input:focus { outline: none; background: rgba(255,255,255,0.18); border-color: var(--gold); }
+.search-icon { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.5); font-size: 13px; pointer-events: none; }
+
+/* VIEW TOGGLE */
+.view-toggle { display: flex; border-radius: var(--radius); overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
+.view-btn { background: transparent; border: none; cursor: pointer; padding: 7px 14px; font-size: 13px; color: rgba(255,255,255,0.7); font-family: var(--font-sans); transition: all 0.12s; }
+.view-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.view-btn.active { background: var(--gold); color: var(--ink); font-weight: bold; }
+
+/* CONTROLS BAR — one clean centred row */
+.controls-bar { background: var(--surface); border-bottom: 1px solid var(--border); }
+.controls-inner { max-width: 1200px; margin: 0 auto; padding: 6px 24px; display: flex; gap: 5px; flex-wrap: nowrap; align-items: center; overflow-x: auto; }
+select, input { font-family: var(--font-sans); }
+select { padding: 5px 6px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: 12px; background: var(--surface2); color: var(--ink); cursor: pointer; }
+
+/* A–Z ROLODEX — All aligns left, letters spread across */
+.az-bar { background: var(--surface); border-bottom: 2px solid var(--border); padding: 6px 24px; }
+.az-inner { max-width: 1200px; margin: 0 auto; display: flex; gap: 3px; flex-wrap: wrap; align-items: center; justify-content: flex-start; }
+.az-inner .az-letters { display: flex; gap: 3px; flex: 1; justify-content: space-between; flex-wrap: wrap; }
+.az-btn { background: none; border: 1px solid transparent; border-radius: 5px; cursor: pointer; padding: 4px 9px; font-size: 14px; font-weight: bold; color: var(--ink-muted); font-family: var(--font-sans); transition: all 0.1s; min-width: 28px; text-align: center; }
+.az-btn:hover:not(.disabled) { background: var(--gold-light); color: var(--ink); border-color: var(--gold); }
+.az-btn.active { background: var(--gold); color: var(--ink); border-color: var(--gold-dark); }
+.az-btn.disabled { color: #ddd; cursor: default; pointer-events: none; }
+.az-divider { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
+
+/* grouped filter label */
+.filter-group { display: flex; align-items: center; gap: 0; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; }
+.filter-group select { border: none; border-radius: 0; border-right: 1px solid var(--border-strong); background: var(--surface2); }
+.filter-group select:last-child { border-right: none; }
+.filter-group-label { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-faint); padding: 0 8px; white-space: nowrap; background: var(--surface3); border-right: 1px solid var(--border-strong); height: 100%; display: flex; align-items: center; }
+
+.stats-count { font-size: 13px; color: var(--ink-muted); margin-left: auto; white-space: nowrap; }
+.stats-count strong { color: var(--ink); font-weight: bold; }
+
+.btn { background: var(--ink); color: #fff; border: none; cursor: pointer; padding: 8px 16px; border-radius: var(--radius); font-size: 13px; font-family: var(--font-sans); display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s; }
+.btn:hover { background: #333; }
+.btn-outline { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+.btn-outline:hover { background: rgba(0,0,0,0.07); }
+.btn-sm { padding: 5px 11px; font-size: 12px; }
+.btn-gold { background: var(--gold); color: var(--ink); border: none; }
+.btn-gold:hover { background: var(--gold-dark); }
+
+/* MAIN */
+main { max-width: 1200px; margin: 0 auto; padding: 18px 24px; }
+
+/* GRID / LIST */
+#camps-container.grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+#camps-container.list-view { display: flex; flex-direction: column; gap: 10px; }
+
+/* CAMP CARD */
+.camp-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; transition: box-shadow 0.15s, border-color 0.15s; cursor: pointer; }
+.camp-card:hover { border-color: var(--gold-dark); box-shadow: 0 2px 12px rgba(0,0,0,0.09); }
+.camp-card-header { background: var(--card-header); padding: 11px 13px; display: flex; align-items: flex-start; gap: 9px; }
+.camp-index { background: var(--gold); color: var(--ink); font-size: 11px; font-weight: bold; padding: 2px 7px; border-radius: 4px; flex-shrink: 0; margin-top: 2px; font-family: var(--font-sans); }
+.camp-title { color: #fff; font-size: 14px; font-weight: bold; line-height: 1.4; font-family: var(--font); flex: 1; }
+.camp-type-badge { font-size: 10px; padding: 2px 7px; border-radius: 20px; font-family: var(--font-sans); font-weight: bold; flex-shrink: 0; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+.type-camp { background: #1a3a6a; color: #7ab8f5; border: 1px solid #2a5a9a; }
+.type-camp-meeting { background: #0a3a2a; color: #5dd8a0; border: 1px solid #1a6a4a; }
+.type-crusade { background: #6a1a1a; color: #f5a07a; border: 1px solid #9a2a2a; }
+.type-flow { background: #4a1a6a; color: #c07af5; border: 1px solid #7a2a9a; }
+.type-single { background: #6a4a00; color: #f5c840; border: 1px solid #9a6a00; }
+.type-gtwc { background: #1a4a4a; color: #7af5f5; border: 1px solid #2a7a7a; }
+.type-other { background: #3a3a3a; color: #aaa; border: 1px solid #555; }
+.type-camp { background: #3a8fd4; color: #fff; }
+.type-gtwc { background: #2e9e6b; color: #fff; }
+.type-isi { background: #c2621a; color: #fff; }
+.type-other { background: #7c5cbf; color: #fff; }
+
+/* PROGRESS / LISTENED BADGE */
+.camp-card-header { background: var(--card-header); padding: 11px 13px; display: flex; align-items: flex-start; gap: 9px; position: relative; }
+.camp-progress-badge {
+  position: absolute;
+  top: 8px; right: 8px;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-family: var(--font-sans);
+  line-height: 1.3;
+}
+.badge-full {
+  background: var(--gold);
+  color: var(--ink);
+}
+.badge-partial {
+  background: rgba(255,255,255,0.18);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+
+.camp-body { padding: 11px 13px; }
+/* SESSION LISTEN TALLY in detail */
+.session-tally-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-muted); font-weight: bold; }
+.tally-btn { background: var(--surface3); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; width: 28px; height: 28px; font-size: 16px; display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.tally-btn:hover { background: var(--gold-light); border-color: var(--gold); }
+.tally-count { font-size: 18px; font-weight: bold; color: var(--ink); min-width: 24px; text-align: center; }
+.tally-done { font-size: 13px; color: #2a8a2a; font-weight: bold; }
+.tally-date { font-size: 13px; color: var(--ink-faint); margin-left: 4px; }
+.camp-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; }
+.meta-pill { font-size: 11px; padding: 3px 8px; border-radius: 20px; background: var(--surface3); color: var(--ink-muted); border: 1px solid var(--border); font-family: var(--font-sans); }
+.meta-pill.category { background: var(--gold-light); color: var(--ink); border-color: var(--gold); font-weight: bold; }
+.meta-pill.location { background: #e8f4e8; color: #2a6e2a; border-color: #b8d8b8; }
+.meta-pill.year { background: #e8eef8; color: #2a4a8a; border-color: #b8c8e8; }
+
+.camp-preview-fields { display: flex; flex-direction: column; gap: 5px; margin-bottom: 9px; }
+.preview-field { font-size: 12px; color: var(--ink-muted); }
+.preview-field strong { color: var(--ink); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; margin-right: 4px; }
+
+/* STAR RATING */
+.rating-row { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+.rating-label { font-size: 13px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.stars { display: flex; gap: 3px; }
+.star { font-size: 22px; cursor: pointer; color: var(--border-strong); transition: color 0.1s; user-select: none; line-height: 1; }
+.star.filled { color: var(--gold); }
+.star:hover { color: var(--gold-dark); }
+
+/* LISTEN COUNTER */
+.listen-row { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; }
+.listen-label { font-size: 13px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.listen-count { font-size: 22px; font-weight: bold; color: var(--ink); min-width: 28px; text-align: center; }
+.listen-btn { background: var(--surface3); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; width: 28px; height: 28px; font-size: 17px; display: flex; align-items: center; justify-content: center; color: var(--ink); transition: background 0.1s; }
+.listen-btn:hover { background: var(--gold-light); border-color: var(--gold); }
+
+.camp-actions { display: flex; gap: 6px; padding-top: 9px; border-top: 1px solid var(--border); flex-wrap: wrap; align-items: center; }
+.camp-link { font-size: 12px; color: #1a5fa0; text-decoration: none; display: inline-flex; align-items: center; gap: 3px; }
+.camp-link:hover { text-decoration: underline; }
+
+/* LIST VIEW */
+.list-view .camp-card { display: flex; flex-direction: row; cursor: default; }
+.list-view .camp-card-header { width: 240px; flex-shrink: 0; flex-direction: column; gap: 5px; cursor: pointer; }
+.list-view .camp-body { flex: 1; display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+.list-view .camp-preview-fields { flex: 1; min-width: 180px; }
+
+/* DETAIL OVERLAY — full screen */
+.detail-overlay { position: fixed; inset: 0; z-index: 200; display: none; }
+.detail-overlay.open { display: flex; }
+
+.detail-panel {
+  width: 100%;
+  height: 100%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: fadeUp 0.18s ease;
+}
+@keyframes fadeUp { from { opacity:0.5; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+.detail-header { background: var(--card-header); padding: 16px 32px; display: flex; align-items: flex-start; gap: 16px; flex-shrink: 0; }
+.detail-header-title { color: #fff; font-size: 24px; font-weight: bold; font-family: var(--font); flex: 1; line-height: 1.4; }
+.detail-close {
+  background: rgba(255,255,255,0.15);
+  border: 2px solid rgba(255,255,255,0.35);
+  cursor: pointer;
+  font-size: 28px;
+  color: #fff;
+  line-height: 1;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s;
+  font-weight: bold;
+}
+.detail-close:hover { background: rgba(255,255,255,0.3); border-color: rgba(255,255,255,0.6); }
+.detail-body { padding: 28px 40px; overflow-y: auto; flex: 1; max-width: 960px; margin: 0 auto; width: 100%; }
+.detail-section { margin-bottom: 28px; }
+.detail-section-title { font-size: 14px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: var(--card-header); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--card-header); }
+
+/* CAMP FOR THE DAY WIDGET */
+.camp-day-card { background: var(--surface); border: 2px solid var(--gold); border-radius: var(--radius-lg); overflow: hidden; font-family: var(--font-sans); }
+.camp-day-header { background: var(--card-header); padding: 8px 12px; display: flex; align-items: center; }
+.camp-day-label { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gold); flex: 1; }
+.camp-day-date-label { font-size: 10px; color: rgba(255,255,255,0.5); margin-right: 6px; }
+.camp-day-meta { font-size: 11px; color: var(--ink-muted); margin-bottom: 8px; line-height: 1.5; }
+/* HOMEPAGE CATEGORY FOLDERS */
+.home-folder { margin-bottom: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.home-folder-header { display: flex; align-items: center; gap: 10px; padding: 11px 18px; background: var(--card-header); cursor: pointer; user-select: none; }
+.home-folder-header:hover { filter: brightness(1.12); }
+.home-folder-name { font-size: 15px; font-weight: bold; color: #fff; font-family: var(--font); flex: 1; }
+.home-folder-meta { font-size: 12px; color: rgba(255,255,255,0.55); }
+.home-folder-body { padding: 12px; background: var(--surface2); display: grid; grid-template-columns: repeat(auto-fill, minmax(340px,1fr)); gap: 12px; }
+.home-folder-body.collapsed { display: none; }
+
+.year-folder { margin-bottom: 8px; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border); }
+.year-folder-header { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--surface3); cursor: pointer; user-select: none; }
+.year-folder-header:hover { background: var(--surface2); }
+.year-folder-label { font-size: 13px; font-weight: bold; color: var(--card-header); font-family: var(--font-sans); flex: 1; }
+.year-folder-count { font-size: 11px; color: var(--ink-muted); background: var(--surface); border-radius: 10px; padding: 2px 8px; }
+.year-folder-toggle { font-size: 12px; color: var(--ink-muted); transition: transform 0.15s; }
+.year-folder-body { padding: 4px; background: var(--surface); }
+.sessions-list { display: flex; flex-direction: column; gap: 3px; }
+.session-item { border-radius: var(--radius); overflow: visible; position: relative; }
+.session-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 80px 80px 80px 36px 28px 24px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  cursor: pointer;
+  min-height: 40px;
+  border-radius: var(--radius);
+}
+.session-row:hover { filter: brightness(1.1); }
+.session-num { background: var(--gold); color: var(--ink); font-size: 11px; font-weight: bold; padding: 2px 5px; border-radius: 4px; text-align: center; }
+.session-title { font-size: 13px; font-weight: bold; color: #fff; flex: 1; font-family: var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* HOVER TOOLTIP */
+.session-tooltip {
+  display: none;
+  position: absolute;
+  left: 0; top: calc(100% + 4px);
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+  z-index: 500;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  line-height: 1.6;
+}
+.session-tooltip::before {
+  content: '';
+  position: absolute;
+  bottom: 100%; left: 16px;
+  border: 5px solid transparent;
+  border-bottom-color: var(--ink);
+}
+.session-item:hover .session-tooltip { display: block; }
+.session-title-input { font-size: 16px; font-weight: bold; color: #fff; flex: 1; font-family: var(--font); background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.3); outline: none; padding: 2px 4px; width: 0; min-width: 0; flex: 1; }
+.session-title-input:focus { border-bottom-color: var(--gold); background: rgba(255,255,255,0.08); border-radius: 3px; }
+.session-meta { padding: 14px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; border-bottom: 1px solid var(--border); }
+.session-meta-field { }
+.session-field-label { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-muted); margin-bottom: 4px; }
+.session-field-value { font-size: 15px; color: var(--ink); line-height: 1.4; }
+.session-notes-area { padding: 14px 16px; }
+.session-notes-area .session-field-label { margin-bottom: 6px; }
+.session-note-edit { width: 100%; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 5px; font-size: 15px; font-family: var(--font-sans); color: var(--ink); resize: vertical; min-height: 100px; line-height: 1.6; background: var(--surface); }
+.session-note-edit:focus { outline: none; border-color: var(--card-header); box-shadow: 0 0 0 2px rgba(30,58,95,0.12); }
+
+/* SESSION POP-OUT PANEL */
+.session-overlay { position: fixed; inset: 0; z-index: 400; display: none; background: var(--surface); flex-direction: column; }
+.session-overlay.open { display: flex; }
+.session-panel-header { background: var(--card-header); padding: 20px 32px; display: flex; align-items: flex-start; gap: 16px; flex-shrink: 0; }
+.session-panel-num { background: var(--gold); color: var(--ink); font-size: 14px; font-weight: bold; padding: 4px 12px; border-radius: 5px; flex-shrink: 0; align-self: center; }
+.session-panel-titles { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.session-panel-num-input { font-size: 18px; font-weight: bold; color: #fff; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 6px 4px; width: 52px; text-align: center; font-family: var(--font-sans); }
+.session-panel-num-input:focus { outline: none; border-color: var(--gold); background: rgba(255,255,255,0.18); }
+.session-panel-title-input { font-size: 22px; font-weight: bold; color: #fff; background: transparent; border: none; border-bottom: 2px solid rgba(255,255,255,0.25); outline: none; padding: 4px 6px; font-family: var(--font); width: 100%; }
+.session-panel-title-input:focus { border-bottom-color: var(--gold); }
+.session-panel-close { background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.35); cursor: pointer; font-size: 28px; color: #fff; width: 52px; height: 52px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; transition: background 0.15s; }
+.session-panel-close:hover { background: rgba(255,255,255,0.28); }
+.session-panel-body { padding: 32px 48px; overflow-y: auto; flex: 1; max-width: 900px; margin: 0 auto; width: 100%; }
+.session-panel-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; padding-bottom: 24px; border-bottom: 2px solid var(--border); }
+.session-panel-meta-field label { font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: var(--ink-muted); display: block; margin-bottom: 5px; }
+.session-panel-meta-field select, .session-panel-meta-field input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: 15px; font-family: var(--font-sans); color: var(--ink); background: var(--surface); }
+.session-panel-meta-field select:focus, .session-panel-meta-field input:focus { outline: none; border-color: var(--card-header); }
+.session-panel-notes-label { font-size: 13px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: var(--card-header); margin-bottom: 10px; display: block; }
+/* MENTIONS */
+.mention-chip { display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:bold;cursor:default;margin:2px; }
+.mention-preacher { background:#e8f4ff;color:#1a4a7a;border:1px solid #a8c8f0; }
+.mention-book     { background:#fff3cd;color:#856404;border:1px solid #ffc107; }
+.mention-message  { background:#e8f8e8;color:#1a5a1a;border:1px solid #90d890; }
+.mention-camp     { background:#f0e8ff;color:#5a1a8a;border:1px solid #c890f0; }
+.mention-section  { margin-top:20px;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden; }
+.mention-section-header { background:var(--surface3);padding:10px 14px;font-size:13px;font-weight:bold;color:var(--card-header);border-bottom:1px solid var(--border); }
+.mention-row { padding:10px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px; }
+.mention-row:last-child { border-bottom:none; }
+.mention-row-label { font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.4px;color:var(--ink-muted); }
+.mention-chips-wrap { display:flex;flex-wrap:wrap;gap:4px;min-height:24px; }
+.mention-add-row { display:flex;gap:6px; }
+.mention-add-row input { flex:1;padding:6px 10px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:13px;font-family:var(--font-sans); }
+.mention-add-row button { background:var(--card-header);color:#fff;border:none;border-radius:var(--radius);padding:6px 14px;cursor:pointer;font-size:13px;white-space:nowrap; }
+
+.rte-wrap { border: 2px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); overflow: visible; margin-bottom: 4px; display: flex; flex-direction: column; }
+.rte-wrap:focus-within { border-color: var(--card-header); }
+.rte-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 10px; background: var(--surface3); border-bottom: 1px solid var(--border); border-radius: var(--radius-lg) var(--radius-lg) 0 0; flex-shrink: 0; position: sticky; top: -32px; z-index: 20; }
+.session-panel-notes { flex: 1; min-height: 320px; max-height: 500px; overflow-y: auto; padding: 16px; font-size: 15px; font-family: var(--font-sans); color: var(--ink); line-height: 1.8; background: var(--surface); outline: none; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.rte-btn { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 4px; cursor: pointer; padding: 4px 9px; font-size: 13px; color: var(--ink); font-family: var(--font-sans); line-height: 1.4; transition: background 0.1s; }
+.rte-btn:hover { background: var(--gold-light); border-color: var(--gold); }
+.rte-btn.active { background: var(--gold); border-color: var(--gold-dark); }
+.rte-btn b { font-weight: 900; }
+.rte-divider { width: 1px; background: var(--border-strong); margin: 2px 4px; align-self: stretch; }
+.session-panel-notes { width: 100%; padding: 16px; border: none; outline: none; font-size: 17px; font-family: var(--font-sans); color: var(--ink); min-height: 300px; line-height: 1.8; background: var(--surface); display: block; }
+.session-panel-notes h2 { font-size: 20px; font-family: var(--font); color: var(--card-header); margin: 10px 0 6px; }
+.session-panel-notes h3 { font-size: 17px; font-family: var(--font); color: var(--card-header); margin: 8px 0 4px; }
+.session-panel-notes ul { padding-left: 22px; margin: 6px 0; }
+.session-panel-notes ol { padding-left: 22px; margin: 6px 0; }
+.session-panel-notes li { margin-bottom: 4px; }
+.session-panel-notes blockquote { border-left: 3px solid var(--gold); padding-left: 14px; margin: 8px 0; color: var(--ink-muted); font-style: italic; }
+.session-panel-notes a { color: #1a5fa0; }
+.bookmark-active { background:#fff3cd; border:2px solid var(--gold); border-radius:var(--radius); padding:8px 14px; display:flex; align-items:center; gap:8px; font-weight:bold; font-size:14px; }
+.session-panel-tally { display: flex; align-items: center; gap: 12px; padding: 20px 0; border-top: 2px solid var(--border); margin-top: 20px; }
+.session-panel-tally-label { font-size: 14px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-muted); }
+.add-session-form { background: var(--surface3); border: 1px dashed var(--border-strong); border-radius: var(--radius); padding: 18px; margin-top: 12px; }
+.add-session-form .form-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.add-session-form .asl { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-muted); display: block; margin-bottom: 4px; }
+.add-session-form input, .add-session-form select, .add-session-form textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: 14px; font-family: var(--font-sans); color: var(--ink); background: var(--surface); }
+.add-session-form input:focus, .add-session-form select:focus, .add-session-form textarea:focus { outline: none; border-color: var(--card-header); }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 300; display: none; align-items: center; justify-content: center; padding: 20px; }
+.modal-overlay.open { display: flex; }
+.chapter-overlay { position: fixed; inset: 0; background: var(--surface); z-index: 400; display: none; flex-direction: column; }
+.chapter-overlay.open { display: flex; }
+.modal { background: var(--surface); border-radius: var(--radius-lg); width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.25); }
+.yt-import-box { background: #f8f4ff; border: 2px solid #c084fc; border-radius: var(--radius-lg); padding: 14px 16px; margin-top: 14px; }
+.yt-import-box h4 { font-size: 13px; font-weight: bold; color: #7c3aed; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.yt-progress { font-size: 12px; color: #7c3aed; margin-top: 8px; min-height: 18px; } display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.modal-header h2 { font-size: 17px; font-family: var(--font); color: var(--ink); }
+.modal-close { background: none; border: none; cursor: pointer; font-size: 22px; color: var(--ink); line-height: 1; }
+.modal-body { padding: 18px; }
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-muted); display: block; margin-bottom: 4px; }
+.form-input { width: 100%; padding: 8px 11px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: 14px; font-family: var(--font-sans); color: var(--ink); background: var(--surface); }
+.form-input:focus { outline: none; border-color: var(--gold-dark); box-shadow: 0 0 0 3px rgba(245,197,24,0.18); }
+textarea.form-input { min-height: 70px; resize: vertical; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-footer { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 9px; position: sticky; bottom: 0; background: var(--surface); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+
+/* EMPTY */
+.empty-state { text-align: center; padding: 50px 20px; color: var(--ink-muted); }
+.empty-state h3 { font-size: 17px; color: var(--ink); margin-bottom: 8px; }
+
+@media (max-width: 640px) {
+  .header-inner, main { padding: 12px 14px; }
+  .header-inner { padding: 0 14px; }
+  .header-title { font-size: 15px; }
+  .controls-bar, .az-bar { padding: 8px 14px; }
+  #camps-container.grid-view { grid-template-columns: 1fr; }
+  .list-view .camp-card { flex-direction: column; }
+  .list-view .camp-card-header { width: 100%; }
+  .form-row { grid-template-columns: 1fr; }
+  .controls-inner { flex-direction: column; align-items: stretch; }
+  .stats-row { margin-left: 0; }
+}
+/* LEVEL BADGES */
+.level-badge { display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; border-radius: 5px; width: 26px; height: 26px; flex-shrink: 0; font-family: var(--font-sans); cursor: pointer; border: 2px solid transparent; transition: transform 0.1s; user-select: none; }
+.level-badge:hover { transform: scale(1.15); }
+.level-A { background: #e8e8e8; color: #666; border-color: #ccc; }
+.level-B { background: #fff3cd; color: #856404; border-color: #ffc107; }
+.level-C { background: #fde8cc; color: #8a4700; border-color: #fd7e14; }
+.level-D { background: #d1ecf1; color: #0c5460; border-color: #17a2b8; }
+.level-E { background: #c3e6cb; color: #155724; border-color: #28a745; }
+.level-F { background: #d4b8ff; color: #4a0080; border-color: #8b00ff; }
+.level-G { background: var(--gold); color: var(--ink); border-color: var(--gold-dark); }
+.level-select { font-size: 13px; font-weight: bold; padding: 4px 6px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface); cursor: pointer; font-family: var(--font-sans); }
+.level-picker { display: flex; gap: 5px; flex-wrap: wrap; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.report-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; }
+.report-card h3 { font-size: 13px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px; color: var(--card-header); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--card-header); }
+.report-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.report-stat:last-child { border-bottom: none; }
+.report-stat-val { font-weight: bold; color: var(--ink); font-size: 16px; }
+.report-section-title { font-size: 16px; font-weight: bold; color: var(--card-header); margin: 24px 0 12px; font-family: var(--font); }
+.report-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.report-table th { text-align: left; padding: 8px 10px; background: var(--card-header); color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+.report-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.report-table tr:hover td { background: var(--surface2); }
+
+
+/* ===== TOKENS ===== */
+:root {
+  --bg: #FDFAF5;
+  --surface: #FFFFFF;
+  --surface2: #F7F2EA;
+  --surface3: #EDE5D8;
+  --brown: #3B1F0A;
+  --brown-mid: #7A4520;
+  --brown-light: #C49A6C;
+  --gold: #F5C518;
+  --gold-light: #FFF8DC;
+  --ink: #1A0F00;
+  --ink-muted: #6B4C2A;
+  --ink-faint: #B89A7A;
+  --border: #D4BFA0;
+  --border-strong: #A8865A;
+  --radius: 6px;
+  --radius-lg: 12px;
+  --font: 'Georgia', 'Times New Roman', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --shadow: 0 2px 8px rgba(59,31,10,0.10);
+  --shadow-lg: 0 8px 32px rgba(59,31,10,0.18);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); min-height: 100vh; }
+
+/* ===== HEADER ===== */
+.app-header {
+  background: var(--brown);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 58px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+}
+.app-logo { font-family: var(--font); font-size: 22px; font-weight: bold; color: var(--gold); letter-spacing: 0.5px; }
+.app-logo span { color: rgba(255,255,255,0.5); font-size: 14px; font-weight: normal; margin-left: 8px; font-family: var(--font-sans); }
+.header-search { flex: 1; max-width: 340px; }
+.header-search input { width: 100%; padding: 7px 14px; border-radius: 20px; border: 1.5px solid rgba(245,197,24,0.4); background: rgba(255,255,255,0.08); color: #fff; font-size: 13px; outline: none; }
+.header-search input::placeholder { color: rgba(255,255,255,0.4); }
+.header-search input:focus { border-color: var(--gold); background: rgba(255,255,255,0.12); }
+.header-actions { display: flex; gap: 8px; margin-left: auto; }
+
+/* ===== BUTTONS ===== */
+.btn { display: inline-flex; align-items: center; gap: 5px; padding: 8px 16px; border-radius: var(--radius); border: none; cursor: pointer; font-size: 13px; font-weight: 600; font-family: var(--font-sans); transition: filter 0.1s; }
+.btn:hover { filter: brightness(1.08); }
+.btn-gold { background: var(--gold); color: var(--brown); }
+.btn-brown { background: var(--brown); color: #fff; }
+.btn-outline { background: transparent; border: 1.5px solid var(--border-strong); color: var(--brown-mid); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+/* ===== FILTERS ===== */
+.filter-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 24px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.filter-bar select, .filter-bar input { padding: 6px 10px; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 13px; background: var(--surface); color: var(--ink); font-family: var(--font-sans); }
+.filter-bar select:focus, .filter-bar input:focus { outline: none; border-color: var(--brown); }
+.filter-sep { width: 1px; height: 24px; background: var(--border); }
+.filter-count { font-size: 13px; color: var(--ink-faint); margin-left: auto; }
+
+/* ===== GRID ===== */
+.main-area { padding: 20px 24px; }
+.books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px,1fr)); gap: 16px; width: 100%; }
+
+/* ===== BOOK CARD ===== */
+.book-card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow); cursor: pointer; transition: box-shadow 0.15s, transform 0.1s; overflow: hidden; }
+.book-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+.book-card-header { background: var(--brown); padding: 12px 16px; display: flex; align-items: center; gap: 10px; position: relative; }
+.book-title { font-family: var(--font); font-size: 16px; font-weight: bold; color: #fff; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.book-progress-badge { background: var(--gold); color: var(--brown); font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 20px; flex-shrink: 0; }
+.book-body { padding: 12px 16px; }
+.book-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; justify-content: center; }
+.meta-pill { font-size: 11px; padding: 2px 9px; border-radius: 10px; border: 1px solid; font-weight: 600; }
+.meta-pill.author { background: #FFF8DC; color: var(--brown); border-color: var(--gold); }
+.meta-pill.category { background: var(--surface2); color: var(--brown-mid); border-color: var(--border); }
+.meta-pill.chapters { background: #3B1F0A11; color: var(--brown-mid); border-color: var(--border-strong); }
+.book-preview { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.preview-row { font-size: 12px; color: var(--ink-muted); }
+.preview-row strong { color: var(--ink); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; margin-right: 5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <!-- Col 1: Today far left -->
+    <div id="today-count" class="header-today">
+      <span style="font-size:20px;">&#127911;</span>
+      <div>
+        <div style="display:flex;align-items:baseline;gap:5px;">
+          <span id="today-sess-num" class="header-today-num">0</span>
+          <span class="header-today-label">today</span>
+        </div>
+        <span id="today-time-str" class="header-today-time"></span>
+      </div>
+    </div>
+
+    <!-- Title centred -->
+    <div class="header-title" onclick="openLevelKey()" title="Click to view/edit Level Key A–G">
+      Bishop Richard Dashboard
+      <span>Messages, Camps &amp; Conferences</span>
+    </div>
+
+    <!-- Date — absolute top-right -->
+    <div class="header-date" id="header-date"></div>
+
+    <!-- Col 4: Actions far right -->
+    <div class="header-right">
+      <div class="search-wrap">
+        <span class="search-icon">&#128269;</span>
+        <input type="text" id="search-input" placeholder="Search camps..." oninput="renderCamps()">
+      </div>
+      <div class="view-toggle">
+        <button class="view-btn active" onclick="setView('grid')" id="vbtn-grid">Grid</button>
+        <button class="view-btn" onclick="setView('list')" id="vbtn-list">List</button>
+        <button class="view-btn" onclick="setView('report')" id="vbtn-report">Report</button>
+        <button class="view-btn" onclick="setView('mentions')" id="vbtn-mentions">Mentions</button>
+      </div>
+      <button class="btn btn-gold" onclick="openAddModal()">+ Add Camp</button>
+    </div>
+  </div>
+</header>
+
+<div id="controls-bar-wrap">
+
+<!-- A–Z Rolodex ABOVE filters -->
+<div id="az-bar-wrap">
+<div class="az-bar">
+  <div class="az-inner" id="az-bar"></div>
+</div>
+</div>
+
+<div class="controls-bar">
+  <div class="controls-inner">
+    <select id="filter-category" onchange="renderCamps()">
+      <option value="">All Categories</option>
+    </select>
+    <select id="filter-type" onchange="renderCamps()">
+      <option value="">All Types</option>
+    </select>
+    <select id="filter-country" onchange="renderCamps()">
+      <option value="">All Countries</option>
+    </select>
+    <select id="filter-year" onchange="renderCamps()">
+      <option value="">All Years</option>
+    </select>
+    <select id="filter-rating" onchange="renderCamps()">
+      <option value="">Any Rating</option>
+      <option value="5">5 Stars</option>
+      <option value="4">4+ Stars</option>
+      <option value="3">3+ Stars</option>
+    </select>
+    <div class="filter-group">
+      <span class="filter-group-label">Book</span>
+      <select id="filter-book" onchange="renderCamps()" style="max-width:120px;">
+        <option value="">Any</option>
+      </select>
+      <select id="filter-chapter" onchange="renderCamps()" style="max-width:70px;">
+        <option value="">Ch.</option>
+      </select>
+    </div>
+    <!-- hidden, still used in JS -->
+    <select id="filter-listens" style="display:none;"><option value=""></option></select>
+    <select id="filter-last-listened" style="display:none;"><option value=""></option></select>
+    <div class="filter-group">
+      <span class="filter-group-label">Level</span>
+      <select id="filter-level" onchange="renderCamps()">
+        <option value="">Any</option>
+        <option value="A">A</option>
+        <option value="B">B</option>
+        <option value="C">C</option>
+        <option value="D">D</option>
+        <option value="E">E</option>
+        <option value="F">F</option>
+        <option value="G">G</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-group-label">Preacher</span>
+      <select id="filter-preacher" onchange="if(this.value=='_add_'){this.value='';promptAddPreacher();}else{renderCamps();}" style="max-width:120px;">
+        <option value="">All</option>
+        <option value="_add_">+ Add...</option>
+      </select>
+    </div>
+    <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-muted);cursor:pointer;white-space:nowrap;">
+      <input type="checkbox" id="filter-inprogress" onchange="renderCamps()" style="accent-color:var(--gold);width:13px;height:13px;">▶ Playing
+    </label>
+    <div class="stats-count" id="stats-count"></div>
+    <button onclick="openLevelKey()" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--ink-faint);padding:4px 6px;white-space:nowrap;" title="Edit Level Key">⚙ Levels</button>
+  </div>
+</div>
+
+</div><!-- end controls-bar-wrap -->
+
+<main>
+  <div id="camps-container" class="grid-view"></div>
+  <div id="report-container" style="display:none;"></div>
+  <div id="mentions-container" style="display:none;"></div>
+
+</div>
+
+<!-- DETAIL OVERLAY -->
+<div class="detail-overlay" id="detail-overlay">
+  <div class="detail-panel" id="detail-panel"></div>
+</div>
+
+
+
+<div id="type-editor-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:700;display:none;align-items:center;justify-content:center;" onclick="if(event.target===this)closeTypeEditor()">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);width:360px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,0.25);">
+    <div style="background:var(--gold);padding:14px 18px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;display:flex;align-items:center;justify-content:space-between;">
+      <h3 style="font-size:16px;font-family:var(--font);margin:0;">&#9998; Edit Types</h3>
+      <button onclick="closeTypeEditor()" style="background:none;border:none;cursor:pointer;font-size:20px;">&#215;</button>
+    </div>
+    <div style="padding:18px;" id="type-editor-body"></div>
+  </div>
+</div>
+
+<!-- BULK ADD SESSIONS MODAL -->
+<div id="bulk-add-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:700;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)closeBulkAdd()">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);width:auto;max-width:560px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,0.3);">
+    <div style="background:var(--card-header);padding:14px 20px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+      <h3 style="font-size:17px;font-family:var(--font);color:#fff;margin:0;">+ Bulk Add Sessions</h3>
+      <button onclick="closeBulkAdd()" style="background:none;border:none;cursor:pointer;color:#fff;font-size:24px;line-height:1;">&#215;</button>
+    </div>
+    <div style="padding:16px 20px 8px;font-size:13px;color:var(--ink-muted);flex-shrink:0;">
+      Fill in the table below — <strong>Title</strong> is required, everything else is optional. Press <kbd style="background:var(--surface3);padding:1px 5px;border-radius:3px;">Tab</kbd> to move between cells.
+      <button onclick="addBulkRow()" class="btn" style="margin-left:12px;padding:4px 12px;font-size:12px;border:1px solid var(--border-strong);">+ Add Row</button>
+    </div>
+    <div style="overflow-y:auto;flex:1;padding:0 20px;">
+      <table style="width:100%;border-collapse:collapse;" id="bulk-table"><colgroup><col style="width:32px"><col style="width:55%"><col style="width:120px"><col style="width:32px"></colgroup>
+        <thead>
+          <tr style="background:var(--surface3);position:sticky;top:0;">
+            <th style="padding:8px 6px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--ink-muted);width:32px;">#</th>
+            <th style="padding:8px 6px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--ink-muted);">Title *</th>
+            <th style="padding:8px 6px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--ink-muted);width:120px;">Duration</th>
+            <th style="width:32px;"></th>
+          </tr>
+        </thead>
+        <tbody id="bulk-tbody"></tbody>
+      </table>
+    </div>
+    <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center;flex-shrink:0;">
+      <button onclick="bulkAddSessions()" class="btn btn-gold" style="padding:10px 28px;font-size:15px;">Save All Sessions</button>
+      <button onclick="closeBulkAdd()" class="btn" style="padding:10px 18px;border:1px solid var(--border-strong);">Cancel</button>
+      <span id="bulk-add-result" style="font-size:13px;margin-left:8px;"></span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Add Camp</h2>
+      <button class="modal-close" onclick="closeModalDirect()">&#215;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-id">
+      <div class="form-group">
+        <label class="form-label">Camp Name *</label>
+        <input type="text" class="form-input" id="f-name">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <div style="display:flex;gap:6px;">
+            <select class="form-input" id="f-type" style="flex:1">
+              <option value="">-- Select Type --</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline" onclick="openTypeEditor()" title="Edit types" style="flex-shrink:0;padding:8px 10px;">&#9998;</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <div style="display:flex;gap:6px;">
+            <select class="form-input" id="f-category" onchange="handleCategoryChange(this)" style="flex:1">
+              <option value="">-- Select --</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-gold" onclick="promptAddCategory()" title="Add new category" style="flex-shrink:0;padding:8px 12px;">+ New</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Preacher</label>
+          <div style="display:flex;gap:6px;">
+            <select class="form-input" id="f-preacher" onchange="if(this.value==='_add_'){this.value='';promptAddPreacher();}" style="flex:1">
+              <option value="">-- Select --</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline" onclick="promptAddPreacher()" title="Edit preachers" style="flex-shrink:0;padding:8px 10px;">&#9998;</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Country</label>
+          <input type="text" class="form-input" id="f-country">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Year</label>
+          <input type="text" class="form-input" id="f-year">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Summary</label>
+        <textarea class="form-input" id="f-summary" rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Key Scripture</label>
+        <input type="text" class="form-input" id="f-verse">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Book Reference</label>
+        <input type="text" class="form-input" id="f-book">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Duration (total camp time)</label>
+        <input type="text" class="form-input" id="f-duration">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Source Link</label>
+        <input type="text" class="form-input" id="f-link">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModalDirect()">Cancel</button>
+      <button class="btn btn-gold" onclick="saveCamp()">Save Camp</button>
+
+
+    </div>
+  </div>
+</div>
+
+<!-- SESSION POP-OUT PANEL -->
+<div class="session-overlay" id="session-overlay">
+  <div class="session-panel-header" style="position:relative;display:flex;align-items:center;gap:16px;padding:14px 28px;">
+    <input class="session-panel-num-input" id="sp-num" onblur="saveSessionPanelNum(this.value)" style="flex-shrink:0;" />
+    <div id="sp-title-display" onclick="closeSessionPanel()" style="font-size:20px;font-weight:bold;color:#fff;font-family:var(--font);cursor:pointer;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:rgba(255,255,255,0.3);" title="Click to go back">Enter session title...</div>
+    <div id="sp-level-key-strip" style="position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none;"></div>
+    <button class="session-panel-close" onclick="closeSessionPanel()" title="Close (Esc)" style="position:absolute;top:8px;right:12px;width:36px;height:36px;font-size:22px;">&#215;</button>
+  </div>
+  <div class="session-panel-body" id="sp-body"></div>
+</div>
+
+<!-- LEVEL KEY MODAL -->
+<div id="level-key-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:500;align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)closeLevelKey()">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);max-width:560px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.25);overflow:hidden;">
+    <div style="background:var(--card-header);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+      <h2 style="color:#fff;font-size:17px;font-family:var(--font);">Level Key — click any label to edit</h2>
+      <button onclick="closeLevelKey()" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1;">&#215;</button>
+    </div>
+    <div id="level-key-body" style="padding:20px;"></div>
+  </div>
+</div>
+
+<!-- CAMP FOR THE DAY WIDGET -->
+<div id="camp-day-widget" style="position:fixed;top:178px;left:16px;z-index:300;width:220px;">
+  <div class="camp-day-card" id="camp-day-inner">
+    <div class="camp-day-header" style="position:relative;">
+      <span class="camp-day-label">&#128197; Camp for the Day</span>
+      <span id="camp-day-date-label" onclick="document.getElementById('camp-day-picker').showPicker()" style="font-size:11px;color:rgba(255,255,255,0.7);cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,0.3);white-space:nowrap;" title="Change date">Pick date</span>
+      <input type="date" id="camp-day-picker" onchange="setCampDayDate(this.value)" style="position:absolute;opacity:0;width:0;height:0;pointer-events:none;" />
+      <button onclick="toggleCampDayWidget()" style="background:none;border:none;cursor:pointer;color:rgba(255,255,255,0.6);font-size:14px;padding:0 0 0 8px;" title="Minimise">&#8722;</button>
+    </div>
+    <div id="camp-day-content"></div>
+  </div>
+  <!-- Minimised tab -->
+  <div id="camp-day-mini" style="display:none;cursor:pointer;background:var(--card-header);border:2px solid var(--gold);border-radius:var(--radius-lg);padding:8px 14px;text-align:center;" onclick="toggleCampDayWidget()">
+    <span style="font-size:12px;font-weight:bold;color:var(--gold);">&#128197; Camp for the Day</span>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'bishoprichard_camps_v8';
+const CAT_KEY = 'bishoprichard_cats_v1';
+const DEFAULT_CATS = ['Anointing','Church Growth','Evangelism','Leadership','Missions','Prayer','Shepherding'];
+
+function loadCategories() {
+  try {
+    const stored = localStorage.getItem(CAT_KEY);
+    if (stored) { const p = JSON.parse(stored); if (Array.isArray(p) && p.length) return p; }
+  } catch(e) {}
+  const cats = [...DEFAULT_CATS];
+  saveCategories(cats);
+  return cats;
+}
+function saveCategories(cats) { try { localStorage.setItem(CAT_KEY, JSON.stringify(cats)); } catch(e) {} }
+function getCategories() { return loadCategories().sort((a,b) => a.localeCompare(b)); }
+
+function promptAddCategory() {
+  const name = prompt('Enter new category name:');
+  if (!name || !name.trim()) return;
+  const trimmed = name.trim();
+  const cats = loadCategories();
+  if (cats.some(c => c.toLowerCase() === trimmed.toLowerCase())) { alert('Category already exists.'); return; }
+  cats.push(trimmed);
+  saveCategories(cats);
+  populateCategorySelects();
+  // Set the new category as selected in the modal
+  document.getElementById('f-category').value = trimmed;
+}
+
+function populateCategorySelects() {
+  const cats = getCategories();
+  const opts = cats.map(c => '<option value="' + c + '">' + c + '</option>').join('');
+  // Filter dropdown
+  const filterSel = document.getElementById('filter-category');
+  const filterVal = filterSel.value;
+  filterSel.innerHTML = '<option value="">All Categories</option>' + opts;
+  filterSel.value = filterVal;
+  // Modal dropdown
+  const modalSel = document.getElementById('f-category');
+  if (modalSel) {
+    const modalVal = modalSel.value;
+    modalSel.innerHTML = '<option value="">-- Select --</option>' + opts;
+    modalSel.value = modalVal;
+  }
+}
+
+function handleCategoryChange(sel) { /* hook */ }
+
+const TYPE_KEY = 'bishoprichard_types_v1';
+const DEFAULT_TYPES = ['Single Message', 'Camp', 'Conference'];
+
+function loadTypes() {
+  try {
+    const stored = localStorage.getItem(TYPE_KEY);
+    if (stored) {
+      const p = JSON.parse(stored);
+      if (Array.isArray(p) && p.length) {
+        // Merge with defaults so new types are added automatically
+        const merged = [...new Set([...DEFAULT_TYPES, ...p])];
+        return merged;
+      }
+    }
+  } catch(e) {}
+  const types = [...DEFAULT_TYPES];
+  saveTypes(types);
+  return types;
+}
+function saveTypes(types) { try { localStorage.setItem(TYPE_KEY, JSON.stringify(types)); } catch(e) {} }
+function getTypes() { return loadTypes().sort((a,b) => a.localeCompare(b)); }
+
+function promptAddType() { openTypeEditor(); }
+
+function openTypeEditor() {
+  const overlay = document.getElementById('type-editor-overlay');
+  overlay.style.display = 'flex';
+  renderTypeEditorBody();
+}
+function closeTypeEditor() {
+  document.getElementById('type-editor-overlay').style.display = 'none';
+  populateTypeSelects();
+}
+function renderTypeEditorBody() {
+  const types = loadTypes();
+  const body = document.getElementById('type-editor-body');
+  body.innerHTML = '<div style="margin-bottom:12px;font-size:13px;color:var(--ink-muted);">Edit, remove or add types.</div>'
+    + types.map((t,i) => '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">'
+      + '<input type="text" value="' + t.replace(/"/g,'&quot;') + '" style="flex:1;padding:7px 10px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:14px;" id="type-item-' + i + '" />'
+      + (DEFAULT_TYPES.includes(t)
+        ? '<span style="font-size:11px;color:var(--ink-faint);padding:0 6px;">default</span>'
+        : '<button onclick="removeType(' + i + ')" style="background:none;border:1px solid #c44;color:#c44;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:13px;">✕</button>')
+      + '</div>'
+    ).join('')
+    + '<div style="display:flex;gap:8px;margin-top:14px;">'
+    + '<input type="text" id="type-new-input" placeholder="Add new type..." style="flex:1;padding:7px 10px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:14px;" onkeydown="if(event.key===&apos;Enter&apos;)addNewType()"/>'
+    + '<button onclick="addNewType()" class="btn btn-gold" style="padding:7px 14px;">+ Add</button>'
+    + '</div>'
+    + '<button onclick="saveTypeEdits()" class="btn btn-gold" style="width:100%;margin-top:14px;padding:9px;">Save Changes</button>';
+}
+function saveTypeEdits() {
+  const types = loadTypes();
+  types.forEach((t,i) => {
+    const el = document.getElementById('type-item-' + i);
+    if (el && el.value.trim()) types[i] = el.value.trim();
+  });
+  saveTypes(types); closeTypeEditor();
+}
+function addNewType() {
+  const inp = document.getElementById('type-new-input');
+  if (!inp || !inp.value.trim()) return;
+  const types = loadTypes();
+  const trimmed = inp.value.trim();
+  if (!types.some(t => t.toLowerCase() === trimmed.toLowerCase())) types.push(trimmed);
+  saveTypes(types); inp.value = ''; renderTypeEditorBody();
+}
+function removeType(idx) {
+  const types = loadTypes(); types.splice(idx,1); saveTypes(types); renderTypeEditorBody();
+}
+
+function populateTypeSelects() {
+  const types = getTypes();
+  const opts = types.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
+  // Filter dropdown
+  const filterSel = document.getElementById('filter-type');
+  const filterVal = filterSel.value;
+  filterSel.innerHTML = '<option value="">All Types</option>' + opts;
+  filterSel.value = filterVal;
+  // Modal dropdown
+  const modalSel = document.getElementById('f-type');
+  if (modalSel) {
+    const modalVal = modalSel.value;
+    modalSel.innerHTML = opts;
+    if (modalVal) modalSel.value = modalVal;
+  }
+}
+const SEED = [];
+
+let camps = [];
+let editingId = null;
+let detailId = null;
+let currentView = 'grid';
+let activeAZ = '';
+let notesTimer = null;
+
+function buildAZBar() {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  const present = new Set(camps.map(c => c.name?.[0]?.toUpperCase()).filter(Boolean));
+  const bar = document.getElementById('az-bar');
+  if (!bar) return;
+  bar.innerHTML = '<button class="az-btn' + (activeAZ===''?' active':'') + '" onclick="setAZ(\'\')" style="margin-right:4px;">All</button>'
+    + '<div class="az-divider"></div>'
+    + '<div class="az-letters">'
+    + letters.map(l => '<button class="az-btn' + (activeAZ===l?' active':'') + (present.has(l)?'':' disabled') + '" onclick="' + (present.has(l)?'setAZ(\''+l+'\')':'void(0)') + '">' + l + '</button>').join('')
+    + '</div>';
+}
+
+function setAZ(l) { activeAZ = l; buildAZBar(); renderCamps(); }
+
+function resetToSeed() {
+  if (!confirm('This will restore all original camps. Any camps you added or edited will be lost. Continue?')) return;
+  // Clear all known keys
+  ['bishoprichard_camps_v3','bishoprichard_camps_v4','bishoprichard_camps_v5'].forEach(k => localStorage.removeItem(k));
+  camps = SEED.map((c,i) => ({...c, id:'c'+i, sessions: c.sessions||[], duration: c.duration||''}));
+  save(); buildDynamicFilters(); renderCamps();
+  alert('Camps restored! ' + camps.length + ' camps loaded.');
+}
+
+function loadCamps() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed)) { camps = parsed; return; }
+    }
+  } catch(e) {}
+  camps = [];
+  save();
+}
+function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(camps)); } catch(e){} }
+function genId() { return 'c'+Date.now()+Math.random().toString(36).slice(2,5); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function getLocationString(c) {
+  if (c.city && c.country) return c.city + ', ' + c.country;
+  return c.city || c.country || '';
+}
+
+function campListenedSecs(c) {
+  return (c.sessions||[]).reduce((sum, s) => {
+    if ((s.tally||0) >= 1) return sum + parseDurationToSecs(s.duration||'');
+    // Partial: use bookmark time if not fully listened
+    if (s.bookmark) return sum + parseDurationToSecs(s.bookmark);
+    return sum;
+  }, 0);
+}
+
+function campProgress(c) {
+  const sessions = c.sessions||[];
+  if (!sessions.length) return 0;
+  const totalSecs = sessions.reduce((sum,s)=>sum+parseDurationToSecs(s.duration||''),0);
+  if (totalSecs > 0) return Math.min(100, Math.round((campListenedSecs(c)/totalSecs)*100));
+  const listenedCount = sessions.filter(s=>(s.tally||0)>=1).length;
+  return Math.round((listenedCount/sessions.length)*100);
+}
+
+function campTotalListenedTime(c) {
+  const secs = campListenedSecs(c);
+  if (!secs) return '0:00';
+  const h = Math.floor(secs/3600), m = Math.floor((secs%3600)/60), s = secs%60;
+  return (h?h+':':'') + String(m).padStart(h?2:1,'0') + ':' + String(s).padStart(2,'0');
+}
+
+function campDays(c) {
+  const secs = (c.sessions||[]).reduce((sum,s)=>sum+parseDurationToSecs(s.duration||''),0);
+  if (!secs && c.duration) {
+    const fs = parseDurationToSecs(c.duration);
+    if (fs) return Math.ceil(fs/86400)||1;
+  }
+  if (!secs) return null;
+  return Math.ceil(secs/86400)||1;
+}
+
+function sorted() {
+  const sortEl = document.getElementById('sort-order');
+  const order = sortEl ? sortEl.value : 'name-az';
+  const arr = [...camps];
+  arr.sort((a,b) => {
+    switch(order) {
+      case 'name-za': return b.name.localeCompare(a.name);
+      case 'year-new': return (parseInt(b.year)||0)-(parseInt(a.year)||0);
+      case 'year-old': return (parseInt(a.year)||0)-(parseInt(b.year)||0);
+      case 'time-short': return parseDurationToSecs(campTotalTime(a))-parseDurationToSecs(campTotalTime(b));
+      case 'time-long': return parseDurationToSecs(campTotalTime(b))-parseDurationToSecs(campTotalTime(a));
+      case 'progress-hi': return campProgress(b)-campProgress(a);
+      case 'progress-lo': return campProgress(a)-campProgress(b);
+      default: return a.name.localeCompare(b.name); // name-az
+    }
+  });
+  return arr;
+}
+
+function filtered() {
+  const q = document.getElementById('search-input').value.toLowerCase().trim();
+  const cat = document.getElementById('filter-category').value;
+  const type = document.getElementById('filter-type').value;
+  const country = document.getElementById('filter-country').value;
+  const year = document.getElementById('filter-year').value;
+  const rMin = parseInt(document.getElementById('filter-rating').value)||0;
+  const lMin = parseInt(document.getElementById('filter-listens').value)||0;
+  const llMonth = document.getElementById('filter-last-listened').value;
+  const filterBook = document.getElementById('filter-book') ? document.getElementById('filter-book').value : '';
+  const filterChapter = document.getElementById('filter-chapter') ? document.getElementById('filter-chapter').value : '';
+  const filterLevel = document.getElementById('filter-level') ? document.getElementById('filter-level').value : '';
+  const filterPreacher = document.getElementById('filter-preacher') ? document.getElementById('filter-preacher').value : '';
+  const filterInProgress = document.getElementById('filter-inprogress') ? document.getElementById('filter-inprogress').checked : false;
+
+  return sorted().filter(c => {
+    if (activeAZ && !c.name.toUpperCase().startsWith(activeAZ)) return false;
+    if (cat && c.category !== cat) return false;
+    if (type && c.type !== type) return false;
+    if (country && c.country !== country) return false;
+    if (year && c.year !== year) return false;
+    if (rMin && (c.rating||0) < rMin) return false;
+    if (lMin && (c.listens||0) < lMin) return false;
+    if (filterLevel) {
+      const hasLevel = (c.sessions||[]).some(s => (s.level||'A') === filterLevel);
+      if (!hasLevel) return false;
+    }
+    if (filterPreacher && (c.preacher||'') !== filterPreacher) return false;
+    if (filterInProgress) {
+      const hasInProgress = (c.sessions||[]).some(s => s.bookmark && (s.tally||0) === 0);
+      if (!hasInProgress) return false;
+    }
+    if (llMonth) {
+      const campMatch = c.lastListened && c.lastListened.slice(0,7) === llMonth;
+      const sessMatch = (c.sessions||[]).some(s => s.lastListened && s.lastListened.slice(0,7) === llMonth);
+      if (!campMatch && !sessMatch) return false;
+    }
+    if (filterBook) {
+      const bookMatch = (c.book||'').toLowerCase().includes(filterBook.toLowerCase()) ||
+        (c.sessions||[]).some(s => (s.book||'').toLowerCase().includes(filterBook.toLowerCase()));
+      if (!bookMatch) return false;
+    }
+    if (filterChapter) {
+      const chapMatch = (c.sessions||[]).some(s => (s.chapter||'').trim() === filterChapter.trim());
+      if (!chapMatch) return false;
+    }
+    if (q) {
+      const mentionText = (c.sessions||[]).map(s => {
+        const m = s.mentions||{};
+        return [...(m.preachers||[]),...(m.books||[]),...(m.messages||[]),...(m.camps||[])].join(' ');
+      }).join(' ');
+      const hay = [c.name,c.category,c.type,c.country,c.verse,c.book,c.summary||'',
+        (c.sessions||[]).map(s=>s.title+' '+(s.book||'')+' '+(s.chapter||'')).join(' '),
+        mentionText].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+
+const PREACHER_KEY = 'bishoprichard_preachers_v1';
+const DEFAULT_PREACHERS = ['Bishop Richard'];
+function loadPreachers() { try { const s=localStorage.getItem(PREACHER_KEY); if(s){const p=JSON.parse(s);if(Array.isArray(p))return[...new Set([...DEFAULT_PREACHERS,...p])];} } catch(e){} return [...DEFAULT_PREACHERS]; }
+function savePreachers(list) { try { localStorage.setItem(PREACHER_KEY,JSON.stringify(list)); } catch(e) {} }
+function getPreachers() { return loadPreachers().sort((a,b)=>a.localeCompare(b)); }
+function promptAddPreacher() {
+  const name = prompt('Enter preacher name:'); if (!name||!name.trim()) return;
+  const list=loadPreachers(); if(!list.some(p=>p.toLowerCase()===name.trim().toLowerCase()))list.push(name.trim());
+  savePreachers(list); populatePreacherSelects();
+}
+function populatePreacherSelects() {
+  const preachers = getPreachers();
+  const opts = preachers.map(p=>'<option value="'+p.replace(/"/g,'&quot;')+'">'+p+'</option>').join('');
+  const filterSel = document.getElementById('filter-preacher');
+  if (filterSel) { const v=filterSel.value; filterSel.innerHTML='<option value="">All</option><option value="_add_">+ Add...</option>'+opts; if(v&&v!=='_add_')filterSel.value=v; }
+  const modalSel = document.getElementById('f-preacher');
+  if (modalSel) { const v=modalSel.value; modalSel.innerHTML='<option value="">-- Select --</option><option value="_add_">+ Add...</option>'+opts; if(v&&v!=='_add_')modalSel.value=v; }
+}
+
+function buildDynamicFilters() {
+  populateCategorySelects();
+  populateTypeSelects();
+  populatePreacherSelects();
+  const countries = [...new Set(camps.map(c=>c.country).filter(Boolean))].sort();
+  const years = [...new Set(camps.map(c=>c.year).filter(Boolean))].sort().reverse();
+  const cSel = document.getElementById('filter-country');
+  const ySel = document.getElementById('filter-year');
+  const cv = cSel.value, yv = ySel.value;
+  cSel.innerHTML = '<option value="">All Countries</option>' + countries.map(c=>`<option value="${esc(c)}"${cv===c?' selected':''}>${esc(c)}</option>`).join('');
+  ySel.innerHTML = '<option value="">All Years</option>' + years.map(y=>`<option value="${esc(y)}"${yv===y?' selected':''}>${esc(y)}</option>`).join('');
+
+  // Last listened month/year filter — collect all unique YYYY-MM values from camps and sessions
+  const llSel = document.getElementById('filter-last-listened');
+  const llVal = llSel.value;
+  const monthSet = new Set();
+  camps.forEach(c => {
+    if (c.lastListened) monthSet.add(c.lastListened.slice(0,7));
+    (c.sessions||[]).forEach(s => { if (s.lastListened) monthSet.add(s.lastListened.slice(0,7)); });
+  });
+  const months = [...monthSet].sort().reverse();
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  llSel.innerHTML = '<option value="">Last Listened</option>' + months.map(m => {
+    const [y, mo] = m.split('-');
+    const label = monthNames[parseInt(mo)-1] + ' ' + y;
+    return `<option value="${m}"${llVal===m?' selected':''}>${label}</option>`;
+  }).join('');
+
+  // Book filter — all unique books referenced across camps and sessions
+  const bookSel = document.getElementById('filter-book');
+  if (bookSel) {
+    const bkVal = bookSel.value;
+    const bookSet = new Set();
+    camps.forEach(c => {
+      if (c.book) bookSet.add(c.book);
+      (c.sessions||[]).forEach(s => { if (s.book) bookSet.add(s.book); });
+    });
+    const bkOpts = [...bookSet].sort().map(b => `<option value="${esc(b)}"${bkVal===b?' selected':''}>${esc(b)}</option>`).join('');
+    bookSel.innerHTML = '<option value="">Any Book</option>' + bkOpts;
+    bookSel.value = bkVal;
+  }
+
+  // Chapter filter — all unique chapters referenced in sessions
+  const chapSel = document.getElementById('filter-chapter');
+  if (chapSel) {
+    const chVal = chapSel.value;
+    const chapSet = new Set();
+    camps.forEach(c => {
+      (c.sessions||[]).forEach(s => { if (s.chapter) chapSet.add(s.chapter.trim()); });
+    });
+    // Sort numerically where possible
+    const chaps = [...chapSet].sort((a,b) => {
+      const na = parseInt(a), nb = parseInt(b);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return a.localeCompare(b);
+    });
+    chapSel.innerHTML = '<option value="">Any Chapter</option>' + chaps.map(ch => `<option value="${esc(ch)}"${chVal===ch?' selected':''}>${esc(ch)}</option>`).join('');
+    chapSel.value = chVal;
+  }
+}
+
+function typeClass(t) {
+  if (!t) return 'type-other';
+  const tl = t.toLowerCase();
+  if (tl.includes('camp meeting')) return 'type-camp-meeting';
+  if (tl === 'camp') return 'type-camp';
+  if (tl.includes('crusade')) return 'type-crusade';
+  if (tl.includes('flow')) return 'type-flow';
+  if (tl.includes('single')) return 'type-single';
+  if (tl === 'gtwc') return 'type-gtwc';
+  return 'type-other';
+}
+
+function starsHtml(id, rating, inline) {
+  let h = '';
+  for (let i=1;i<=5;i++) h += `<span class="star${i<=(rating||0)?' filled':''}" onclick="setRating('${id}',${i},${inline?1:0})" title="${i} star">&#9733;</span>`;
+  return h;
+}
+
+function sessionStarsHtml(idx, rating) {
+  let h = '';
+  const clickFn = idx === -1 ? 'spNewStarClick' : 'setSessionRating(' + idx + ',';
+  for (let i=1;i<=5;i++) {
+    if (idx === -1) {
+      h += '<span class="star' + (i<=(rating||0)?' filled':'') + '" onclick="spNewStarClick(' + i + ')" title="' + i + ' star">&#9733;</span>';
+    } else {
+      h += '<span class="star' + (i<=(rating||0)?' filled':'') + '" onclick="setSessionRating(' + idx + ',' + i + ')" title="' + i + ' star">&#9733;</span>';
+    }
+  }
+  return h;
+}
+
+function setSessionRating(idx, r) {
+  const c = camps.find(x=>x.id===detailId); if (!c||!c.sessions[idx]) return;
+  const s = c.sessions[idx];
+  s.rating = s.rating===r ? 0 : r;
+  // Recalculate camp average
+  const ratings = (c.sessions||[]).map(s => s.rating||0).filter(r => r > 0);
+  c.rating = ratings.length ? Math.round(ratings.reduce((a,b)=>a+b,0) / ratings.length) : 0;
+  save(); renderCamps();
+  // Update stars in panel if open
+  const starsEl = document.getElementById('sp-session-stars');
+  if (starsEl) starsEl.innerHTML = sessionStarsHtml(idx, s.rating);
+  // Update row stars in place
+  const rowEl = document.getElementById('si-'+idx);
+  if (rowEl) {
+    const rowStars = rowEl.querySelector('.row-stars');
+    if (rowStars) rowStars.innerHTML = [1,2,3,4,5].map(n =>
+      `<span onclick="event.stopPropagation();setSessionRating(${idx},${n})" style="font-size:13px;cursor:pointer;color:${n<=s.rating?'var(--gold)':'rgba(255,255,255,0.2)'};">★</span>`
+    ).join('');
+  }
+  renderDetailStars();
+}
+
+function avgRatingDisplay(c) {
+  const ratings = (c.sessions||[]).map(s => s.rating||0).filter(r => r > 0);
+  if (!ratings.length) return '';
+  const avg = (ratings.reduce((a,b)=>a+b,0) / ratings.length).toFixed(1);
+  return avg + '/5 avg';
+}
+
+function setRating(id, r, inline) {
+  const c = camps.find(x=>x.id===id); if(!c) return;
+  c.rating = c.rating===r?0:r; save();
+  if (inline) { renderCamps(); } else { renderCamps(); renderDetailStars(); }
+}
+
+function changeListens(id, d, fromDetail) {
+  const c = camps.find(x=>x.id===id); if(!c) return;
+  const prev = c.listens||0;
+  c.listens = Math.max(0, prev+d);
+  if (d > 0) c.lastListened = new Date().toISOString();
+  save(); buildDynamicFilters(); renderCamps();
+}
+
+function renderCamps() {
+  buildDynamicFilters();
+  buildAZBar();
+  updateTodayCount();
+  const list = filtered();
+  const container = document.getElementById('camps-container');
+  const sc = document.getElementById('stats-count');
+  if (sc) sc.innerHTML = 'Total <strong>' + camps.length + '</strong>';
+  // also keep old stat elements if they exist
+  const ss = document.getElementById('stat-showing'); if (ss) ss.textContent = list.length;
+  const st = document.getElementById('stat-total'); if (st) st.textContent = camps.length;
+
+  if (!list.length) {
+    container.innerHTML = '<div class="empty-state"><h3>No camps found</h3><p>Try adjusting your search or filters.</p></div>';
+    return;
+  }
+
+
+  // Group by category
+  const campDayId = (loadCampDay()||{}).id;
+  container.innerHTML = list.map(c => {
+    const sessions = c.sessions||[];
+    const sessCount = sessions.length;
+    const loc = getLocationString(c);
+    const days = c.duration ? Math.ceil(parseDurationToSecs(c.duration) / 86400) : 0;
+    const avgR = sessions.filter(s=>s.rating>0).reduce((sum,s,_,arr)=>sum+s.rating/arr.length,0);
+    const starsSmall = avgR > 0 ? '★'.repeat(Math.round(avgR)) + '☆'.repeat(5-Math.round(avgR)) : '';
+    const pct = campProgress(c);
+    const badgeHtml = pct >= 100 ? '<span class="progress-badge done">&#10003;</span>' : `<span class="progress-badge">${pct}%</span>`;
+    const inProgressSessions = sessions.filter(s => s.bookmark && (s.tally||0) === 0);
+    let inProgressHtml = '';
+    if (inProgressSessions.length) {
+      inProgressHtml = '<div style="margin:4px 0;">';
+      inProgressSessions.forEach(s => {
+        const total = parseDurationToSecs(s.duration||''); const done = parseDurationToSecs(s.bookmark||'');
+        const pctB = total > 0 ? Math.min(100, Math.round(done/total*100)) : 0;
+        inProgressHtml += `<div style="margin-bottom:4px;"><div style="font-size:10px;color:var(--gold);margin-bottom:2px;">▶ ${esc(s.title||'Session')} — ${esc(s.bookmark)} in</div><div style="height:4px;background:var(--border);border-radius:3px;overflow:hidden;"><div style="height:100%;width:${pctB}%;background:var(--gold);border-radius:3px;"></div></div></div>`;
+      });
+      inProgressHtml += '</div>';
+    }
+    const isCampDay = c.id === campDayId;
+    const skipDetail = (c.type||'').toLowerCase().includes('single');
+    const cardClick = skipDetail ? 'openSingleMessage(\'' + c.id + '\')' : 'openDetail(\'' + c.id + '\')';
+    return `<div class="camp-card${isCampDay?' camp-card-highlighted':''}" onclick="${cardClick}" id="card-${c.id}" style="${isCampDay?'outline:2px solid var(--gold);outline-offset:2px;':''}">
+      <div class="camp-card-header">
+        <span class="camp-title">${esc(c.name)}</span>
+        ${levelBadge(campLevel(c), 'event.stopPropagation()')}
+        <span class="camp-type-badge ${typeClass(c.type)}" style="margin-right:44px">${esc(c.type||'Other')}</span>
+        ${badgeHtml}
+      </div>
+      <div class="camp-body">
+        <div class="camp-meta">
+          ${c.category?`<span class="meta-pill category">${esc(c.category)}</span>`:''}
+          ${c.preacher?`<span class="meta-pill" style="background:#e8f4ff;color:#1a4a7a;border-color:#a8c8f0;">${esc(c.preacher)}</span>`:''}
+          ${loc?`<span class="meta-pill location">&#127758; ${esc(loc)}</span>`:''}
+          ${c.year?`<span class="meta-pill year">${esc(c.year)}</span>`:''}
+          ${days?`<span class="meta-pill" style="background:#f5edf8;color:#5a2d7a;border-color:#d8b8e8;">${days} day${days!==1?'s':''}</span>`:''}
+        </div>
+        <div class="camp-preview-fields">
+          ${(c.verse||c.book)?`<div class="preview-field">${c.verse?`<strong>Verse</strong>${esc(c.verse)}`:''} ${(c.verse&&c.book)?'<span style="color:var(--border-strong);margin:0 4px;">|</span>':''} ${c.book?`<strong>Book</strong>${esc(c.book)}`:''}</div>`:''}
+          <div class="preview-field"><strong>Sessions</strong>${sessCount} session${sessCount!==1?'s':''}</div>
+          <div class="preview-field"><strong>Listened</strong>${campTotalListenedTime(c)} <span style="opacity:0.5">of ${campTotalTime(c)}</span></div>
+          ${c.lastListened?`<div class="preview-field"><strong>Last Listened</strong>${fmtDate(c.lastListened)}</div>`:''}
+          ${starsSmall?`<div class="preview-field"><strong>Receptivity</strong><span style="color:var(--gold);font-size:14px;letter-spacing:1px;">${starsSmall}</span></div>`:''}
+        </div>
+        ${inProgressHtml}
+        <div class="camp-actions">
+          ${c.link?`<a class="camp-link" href="${esc(c.link)}" target="_blank" onclick="event.stopPropagation()">&#127897; Listen</a>`:''}
+          <span style="flex:1"></span>
+          <button class="btn btn-sm" style="background:var(--gold);color:var(--ink);font-size:14px;" onclick="event.stopPropagation();setCampForDay(\'${c.id}\')" title="Set as camp for the day">&#9733;</button>
+          <button class="btn btn-sm btn-outline" onclick="event.stopPropagation();openEditModal(\'${c.id}\')">&#9998;</button>
+          <button class="btn btn-sm" style="background:#c44;color:#fff" onclick="event.stopPropagation();deleteCamp(\'${c.id}\')">&#128465;</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+function toggleHomeFolder(cat) {
+  const key = "hfolder_"+cat.replace(/[^a-zA-Z0-9]/g,"_");
+  const bodyId = "hfbody-"+cat.replace(/[^a-zA-Z0-9]/g,"_");
+  const body = document.getElementById(bodyId);
+  if (!body) return;
+  const nowCollapsed = body.classList.toggle("collapsed");
+  try { localStorage.setItem(key, nowCollapsed ? "collapsed" : "open"); } catch(e) {}
+}
+
+function openAddModalWithCategory(cat) {
+  openAddModal();
+  setTimeout(() => { const sel = document.getElementById("f-category"); if (sel) sel.value = cat; }, 80);
+}
+
+function deleteCategory(cat) {
+  const n = camps.filter(c=>c.category===cat).length;
+  if (!confirm("Remove folder \""+cat+"\"? This keeps all "+n+" camp(s) but clears their category.")) return;
+  camps.forEach(c => { if (c.category===cat) c.category=""; });
+  save(); renderCamps();
+}
+
+
+function openDetailDirect(id) {
+  // Opens detail page regardless of session count — used by back button
+  // Temporarily pad sessions so single-session shortcut is bypassed
+  const c = camps.find(x=>x.id===id); if (!c) return;
+  const _orig = c.sessions || [];
+  if (_orig.length === 1) c.sessions = [_orig[0], null];
+  openDetail(id);
+  c.sessions = _orig;
+}
+
+function openSingleMessage(id) {
+  const c = camps.find(x=>x.id===id); if (!c) return;
+  detailId = id;
+  openDetail(id);
+  if ((c.sessions||[]).length === 0) {
+    openNewSessionPanel();
+  } else {
+    openSessionPanel(0);
+  }
+}
+
+function openDetail(id) {
+  const c = camps.find(x=>x.id===id); if (!c) return;
+  detailId = id;
+
+  const panel = document.getElementById('detail-panel');
+  const loc = getLocationString(c);
+  const sessCount = (c.sessions||[]).filter(Boolean).length;
+  const totalTime = campTotalTime(c);
+
+  let metaHtml = `<span class="camp-type-badge ${typeClass(c.type)}">${esc(c.type)}</span>`;
+  if (c.category) metaHtml += `<span class="meta-pill category">${esc(c.category)}</span>`;
+  if (loc) metaHtml += `<span class="meta-pill location">&#127758; ${esc(loc)}</span>`;
+  if (c.year) metaHtml += `<span class="meta-pill year">${esc(c.year)}</span>`;
+  metaHtml += `<span class="meta-pill" style="background:#e8eef8;color:#2a4a8a;border-color:#b8c8e8">&#128221; ${sessCount} session${sessCount!==1?'s':''}</span>`;
+  metaHtml += `<span class="meta-pill" style="background:#f0f8f0;color:#2a6e2a;border-color:#b8d8b8">&#9201; ${totalTime}</span>`;
+
+  let info = '';
+  if (c.verse) info += '<div class="preview-field" style="margin-bottom:7px"><strong>Key Scripture</strong>' + esc(c.verse) + '</div>';
+  if (c.book) info += `<div class="preview-field" style="margin-bottom:7px"><strong>Book Reference</strong>${esc(c.book)}</div>`;
+  if (c.link) info += '<div class="preview-field" style="margin-bottom:0"><strong>Camp Link</strong><a href="' + esc(c.link) + '" target="_blank" style="color:#1a5fa0;text-decoration:underline;font-size:14px;">&#127897; Listen / Download</a></div>';
+
+  const summaryHtml = '<div class="detail-section"><div class="detail-section-title">Camp Summary</div>'
+    + '<textarea class="form-input" id="dp-summary" style="min-height:80px;font-size:14px;line-height:1.6;" oninput="autosaveSummary()">' + esc(c.summary||'') + '</textarea></div>';
+
+  const infoSection = info ? '<div class="detail-section"><div class="detail-section-title">Camp Info</div>' + info + '</div>' : '';
+  const addSessionBtn = '<button class="btn btn-sm btn-gold" onclick="openNewSessionPanel()">+ Add Session</button>'
+    + '<button class="btn btn-sm" onclick="openBulkAdd()" style="background:var(--card-header);color:#fff;border:none;margin-left:6px;">+ Bulk Add</button>';
+  const bookOpts = bdhmBookOptions('');
+
+  panel.innerHTML = `
+    <div class="detail-header" style="position:relative;display:flex;align-items:flex-start;gap:16px;">
+      <div style="flex:1;min-width:0;">
+        <div class="detail-header-title" style="cursor:pointer;" onclick="closeDetail()" title="Back to camps">${esc(c.name)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${metaHtml}</div>
+      </div>
+      <div style="position:absolute;left:50%;transform:translateX(-50%);top:12px;display:flex;align-items:flex-start;gap:12px;">
+        <span style="font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.35);align-self:center;white-space:nowrap;">Key →</span>
+        ${LEVEL_KEYS.map(l => `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><span class="level-badge level-${l}" style="width:30px;height:30px;font-size:13px;">${l}</span><span style="font-size:8px;color:rgba(255,255,255,0.55);text-align:center;line-height:1.3;max-width:52px;">${esc(LEVELS[l]?.desc||'')}</span></div>`).join('')}
+      </div>
+      <button class="detail-close" onclick="closeDetail()" title="Close (Esc)">&#215;</button>
+    </div>
+    <div class="detail-body">
+      ${infoSection}
+      ${summaryHtml}
+      <div class="detail-section">
+        <div class="detail-section-title" style="display:flex;align-items:center;justify-content:space-between;">
+          <span>Sessions <span style="color:var(--ink-faint);font-weight:normal;font-size:11px;margin-left:6px">${sessCount} total</span></span>
+          ${addSessionBtn}
+        </div>
+        <div class="sessions-list" id="dp-sessions"></div>
+        <div style="padding-top:10px;">${addSessionBtn}</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-title">Time</div>
+        <div style="display:flex;gap:32px;flex-wrap:wrap;align-items:flex-end;">
+          <div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--ink-muted);margin-bottom:3px;">Listened</div>
+            <span id="dp-listened-time" style="font-size:22px;font-weight:bold;color:var(--card-header);">${campTotalListenedTime(c)}</span>
+          </div>
+          <div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--ink-muted);margin-bottom:3px;">Total</div>
+            <span style="font-size:22px;font-weight:bold;color:var(--ink);">${campTotalTime(c)}</span>
+          </div>
+          <div>
+            <div id="dp-finish-label" style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#c00;margin-bottom:3px;">To Finish Camp</div>
+            <span id="dp-finish-time" style="font-size:22px;font-weight:bold;color:#c00;">${timeRemaining(c)}</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;padding-top:8px;flex-wrap:wrap;border-top:1px solid var(--border);margin-top:8px;align-items:center;">
+        <button class="btn btn-gold" onclick="openEditFromDetail()">&#9998; Edit Camp Details</button>
+        <button class="btn" style="background:var(--card-header);color:#fff;" onclick="saveFromDetail()">&#10003; Save</button>
+        <span id="detail-saved-msg" style="font-size:14px;color:#2a8a2a;display:none;">&#10003; Saved</span>
+      </div>
+    </div>`;
+
+  renderDetailSessions(c);
+  document.getElementById('detail-overlay').classList.add('open');
+}
+
+function renderDetailStars() {
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  const el = document.getElementById('dp-stars'); if (!el) return;
+  el.innerHTML = starsHtml(c.id, c.rating, false);
+}
+
+function renderDetailSessions(c) {
+  if (!c) c = camps.find(x=>x.id===detailId); if (!c) return;
+  const list = document.getElementById('dp-sessions'); if (!list) return;
+  if (!c.sessions || !c.sessions.length) {
+    list.innerHTML = '<div style="font-size:14px;color:var(--ink-faint);padding:12px 0">No sessions yet.</div>';
+    return;
+  }
+
+  const type = (c.type||'').toLowerCase();
+  const isGroupByCountry = type.includes('crusade') || type.includes('conference');
+  const isGroupByYear = !isGroupByCountry;
+  const getKey = s => isGroupByCountry ? (s.country || c.country || '') : (s.year || '');
+  const hasGroups = c.sessions.some(s => getKey(s));
+
+  if (!hasGroups) {
+    list.innerHTML = c.sessions.map((s,i) => sessionRowHtml(s, i)).join('');
+    return;
+  }
+
+  const groups = {};
+  c.sessions.forEach((s, i) => {
+    const key = getKey(s) || (isGroupByCountry ? "No Location" : "No Year");
+    if (!groups[key]) groups[key] = [];
+    groups[key].push({s, i});
+  });
+
+  const sortedKeys = Object.keys(groups).sort((a,b) => {
+    if (a.startsWith('No')) return 1;
+    if (b.startsWith('No')) return -1;
+    return isGroupByCountry ? a.localeCompare(b) : b.localeCompare(a);
+  });
+
+  list.innerHTML = sortedKeys.map(key => {
+    const items = groups[key];
+    const folderId = 'folder-' + key.replace(/[^a-zA-Z0-9]/g,'_');
+    const listenedCount = items.filter(({s}) => (s.tally||0) >= 1).length;
+    const icon = isGroupByCountry ? "🌍" : '📁';
+    return `<div class="year-folder" id="${folderId}">
+      <div class="year-folder-header" onclick="toggleFolder('${folderId}')">
+        <span style="font-size:16px;">${icon}</span>
+        <span class="year-folder-label">${esc(key)}</span>
+        <span class="year-folder-count">${listenedCount}/${items.length} listened</span>
+        <span class="year-folder-toggle" id="${folderId}-toggle">▼</span>
+      </div>
+      <div class="year-folder-body" id="${folderId}-body">
+        ${items.map(({s,i}) => sessionRowHtml(s, i)).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleFolder(folderId) {
+  const body = document.getElementById(folderId + '-body');
+  const toggle = document.getElementById(folderId + '-toggle');
+  if (!body) return;
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  if (toggle) toggle.textContent = open ? '▶' : '▼';
+}
+
+function sessionRowHtml(s, i) {
+  const tally = s.tally||0;
+  const tallyDone = tally >= 1;
+  const displayNum = s.num || String(i+1);
+  const rating = s.rating||0;
+  const starsHtmlSmall = [1,2,3,4,5].map(n =>
+    `<span onclick="event.stopPropagation();setSessionRating(${i},${n})" style="font-size:13px;cursor:pointer;color:${n<=rating?'var(--gold)':'rgba(255,255,255,0.2)'};">★</span>`
+  ).join('');
+
+  const levelColors = {'A':'var(--card-header)','B':'#3d2e00','C':'#3d1a00','D':'#0a2d35','E':'#0a2d18','F':'#200040','G':'#3d2d00'};
+  const rowBg = levelColors[s.level||'A'] || 'var(--card-header)';
+
+  return `<div class="session-item" id="si-${i}">
+    <div class="session-row" onclick="openSessionPanel(${i})" style="background:${rowBg};">
+      <span class="session-num">${esc(displayNum)}</span>
+      <span class="session-title">${esc(s.title)||'<em style="opacity:0.45;font-size:11px;">Untitled</em>'}${s.bookmark?' <span style="font-size:10px;background:var(--gold);color:var(--ink);border-radius:3px;padding:1px 5px;font-weight:bold;vertical-align:middle;">&#9654; playing</span>':''}</span>
+      <span style="font-size:10px;color:rgba(255,255,255,0.55);background:${s.duration?'rgba(255,255,255,0.08)':'transparent'};padding:1px 6px;border-radius:3px;flex-shrink:0;">${s.duration?esc(s.duration):''}</span>
+      <span class="row-stars" style="display:flex;gap:1px;flex-shrink:0;">${starsHtmlSmall}</span>
+      <span onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+        <button class="tally-btn" style="width:18px;height:18px;font-size:12px;" onclick="changeSessionTally(${i},-1)">&#8722;</button>
+        <span id="stally-${i}" style="font-size:13px;font-weight:bold;color:#fff;text-align:center;">${tally}</span>
+        <button class="tally-btn" style="width:18px;height:18px;font-size:12px;" onclick="changeSessionTally(${i},1)">&#43;</button>
+      </span>
+      <span style="text-align:center;">${isSingleMsgType(camps.find(x=>x.id===detailId)) && s.link ? '<a href="' + esc(s.link) + '" target="_blank" style="font-size:16px;color:var(--gold);text-decoration:none;opacity:0.85;" onclick="event.stopPropagation()" title="' + esc(s.link) + '">&#128279;</a>' : ''}</span>
+      ${levelBadge(s.level||'A', 'event.stopPropagation()')}
+      <button onclick="event.stopPropagation();deleteSession(${i})" style="background:rgba(200,60,60,0.7);border:none;color:#fff;border-radius:4px;width:22px;height:22px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;" title="Delete session">✕</button>
+    </div>
+  </div>`;
+}
+
+function deleteSession(idx) {
+  if (!confirm('Delete this session?')) return;
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  c.sessions.splice(idx, 1);
+  // Renumber
+  c.sessions.forEach((s,i) => { s.num = String(i+1); });
+  recalcCampDuration(c);
+  save(); renderCamps(); renderDetailSessions(c);
+}
+
+function changeSessionTally(idx, d) {
+  const c = camps.find(x=>x.id===detailId); if (!c||!c.sessions[idx]) return;
+  c.sessions[idx].tally = Math.max(0, (c.sessions[idx].tally||0) + d);
+  if (d > 0) {
+    c.sessions[idx].lastListened = new Date().toISOString();
+    c.lastListened = new Date().toISOString();
+    // Auto-advance level: tally 1=A, 2=B, 3=C, 4=D, 5=E, 6=F, 7+=G
+    const t = c.sessions[idx].tally;
+    c.sessions[idx].level = levelFromTally(t);
+  }
+  save(); renderCamps(); buildDynamicFilters();
+  const el = document.getElementById('stally-'+idx);
+  if (el) el.textContent = c.sessions[idx].tally;
+  refreshDetailTime();
+}
+
+function saveSessionNote(idx, val) {
+  const c = camps.find(x=>x.id===detailId); if (!c||!c.sessions[idx]) return;
+  c.sessions[idx].note = val.trim(); save();
+}
+
+function autosaveSummary() {
+  clearTimeout(notesTimer);
+  notesTimer = setTimeout(() => {
+    const c = camps.find(x=>x.id===detailId); if (!c) return;
+    const el = document.getElementById('dp-summary'); if (!el) return;
+    c.summary = el.value; save();
+  }, 600);
+}
+
+function autosaveNotes() {
+  clearTimeout(notesTimer);
+  notesTimer = setTimeout(() => {
+    const c = camps.find(x=>x.id===detailId); if (!c) return;
+    const el = document.getElementById('dp-notes'); if (!el) return;
+    c.notes = el.value;
+    save();
+  }, 600);
+}
+
+function closeDetail() { document.getElementById('detail-overlay').classList.remove('open'); detailId=null; }
+function saveFromDetail() {
+  save(); renderCamps();
+  const msg = document.getElementById('detail-saved-msg');
+  if (msg) { msg.style.display = 'inline'; setTimeout(() => { msg.style.display = 'none'; }, 1800); }
+}
+
+function openEditFromDetail() { const id=detailId; closeDetail(); openEditModal(id); }
+
+/* ADD / EDIT MODAL */
+function openAddModal() {
+  editingId=null;
+  document.getElementById('modal-title').textContent='Add Camp';
+  ['f-name','f-country','f-year','f-verse','f-book','f-link','f-duration','f-summary'].forEach(id=>{ document.getElementById(id).value=''; });
+  populateTypeSelects();
+  populateCategorySelects();
+  populatePreacherSelects();
+  const typeSel = document.getElementById('f-type');
+  if (typeSel.options.length) typeSel.selectedIndex = 0;
+  document.getElementById('f-category').value='';
+  const fp = document.getElementById('f-preacher'); if (fp) fp.value='';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openEditModal(id) {
+  const c = camps.find(x=>x.id===id); if (!c) return;
+  editingId=id;
+  document.getElementById('modal-title').textContent='Edit Camp';
+  populateTypeSelects();
+  populateCategorySelects();
+  populatePreacherSelects();
+  document.getElementById('f-name').value=c.name||'';
+  document.getElementById('f-type').value=c.type||'Single Message';
+  document.getElementById('f-category').value=c.category||'';
+  const fp = document.getElementById('f-preacher'); if (fp) fp.value=c.preacher||'';
+  document.getElementById('f-country').value=c.country||'';
+  document.getElementById('f-year').value=c.year||'';
+  document.getElementById('f-verse').value=c.verse||'';
+  document.getElementById('f-book').value=c.book||'';
+  document.getElementById('f-link').value=c.link||'';
+  document.getElementById('f-duration').value=c.duration||'';
+  document.getElementById('f-summary').value=c.summary||'';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function saveCamp() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { alert('Please enter a camp name.'); return; }
+  const fp = document.getElementById('f-preacher');
+  const data = { name, type:document.getElementById('f-type').value, category:document.getElementById('f-category').value,
+    preacher: fp ? fp.value : '',
+    country:document.getElementById('f-country').value.trim(),
+    year:document.getElementById('f-year').value.trim(), verse:document.getElementById('f-verse').value.trim(),
+    book:document.getElementById('f-book').value.trim(), link:document.getElementById('f-link').value.trim(),
+    duration:document.getElementById('f-duration').value.trim(),
+    summary:document.getElementById('f-summary').value.trim() };
+  if (editingId) {
+    const i = camps.findIndex(x=>x.id===editingId);
+    if (i>=0) camps[i]={...camps[i],...data};
+  } else {
+    camps.push({...data, id:genId(), notes:'', sessions:[], listens:0, rating:0});
+  }
+  
+  const wasEditing = editingId;
+  activeAZ = '';
+  save(); closeModalDirect(); buildAZBar(); buildDynamicFilters(); renderCamps();
+  // If we edited from the detail panel, reopen it so changes are visible
+  if (wasEditing) setTimeout(() => openDetail(wasEditing), 50);
+}
+
+function deleteCamp(id) {
+  if (!confirm('Delete this camp?')) return;
+  camps=camps.filter(x=>x.id!==id); save(); renderCamps();
+}
+
+function closeModal(e) { if (e.target.id==='modal-overlay') closeModalDirect(); }
+function closeModalDirect() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+function setView(v) {
+  currentView=v;
+  const cc = document.getElementById('camps-container');
+  const rc = document.getElementById('report-container');
+  const bc = document.getElementById('books-container');
+  const azBar = document.getElementById('az-bar-wrap');
+  const ctrlBar = document.getElementById('controls-bar-wrap');
+  const campDayWidget = document.getElementById('camp-day-widget');
+
+  // Books view
+  if (v === 'books') {
+    cc.style.display = 'none';
+    rc.style.display = 'none';
+    if (azBar) azBar.style.display = 'none';
+    if (ctrlBar) ctrlBar.style.display = 'none';
+    if (campDayWidget) campDayWidget.style.display = 'none';
+    if (bc) { bc.style.display = 'block'; renderBooksView(); }
+  } else {
+    if (bc) bc.style.display = 'none';
+    if (campDayWidget) campDayWidget.style.display = '';
+    if (v === 'report') {
+      cc.style.display = 'none';
+      rc.style.display = 'block';
+      if (azBar) azBar.style.display = 'none';
+      if (ctrlBar) ctrlBar.style.display = 'none';
+      renderReport();
+    } else {
+      cc.style.display = '';
+      rc.style.display = 'none';
+      cc.className = v==='grid'?'grid-view':'list-view';
+      if (azBar) azBar.style.display = '';
+      if (ctrlBar) ctrlBar.style.display = '';
+    }
+  }
+  document.getElementById('vbtn-grid').classList.toggle('active',v==='grid');
+  document.getElementById('vbtn-list').classList.toggle('active',v==='list');
+  document.getElementById('vbtn-report').classList.toggle('active',v==='report');
+  const _mc = document.getElementById('mentions-container');
+  if (_mc) _mc.style.display = v==='mentions' ? 'block' : 'none';
+  const _mb = document.getElementById('vbtn-mentions');
+  if (_mb) _mb.classList.toggle('active', v==='mentions');
+  if (v==='mentions') renderMentions();
+  const _bb = document.getElementById('vbtn-books');
+  if (_bb) _bb.classList.toggle('active', v==='books');
+}
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+const LEVEL_KEY_STORE = 'bishoprichard_levels_v1';
+const DEFAULT_LEVEL_LABELS = {
+  'A': { label: 'Level A', desc: 'No impact' },
+  'B': { label: 'Level B', desc: '11% message retained' },
+  'C': { label: 'Level C', desc: 'Cannot reproduce message' },
+  'D': { label: 'Level D', desc: 'Can reproduce message' },
+  'E': { label: 'Level E', desc: 'Same anointed manner' },
+  'F': { label: 'Level F', desc: 'Anointing of the message' },
+  'G': { label: 'Level G', desc: 'Anointing transfer' }
+};
+
+function loadLevelLabels() {
+  try {
+    const stored = localStorage.getItem(LEVEL_KEY_STORE);
+    if (stored) { const p = JSON.parse(stored); if (p && typeof p === 'object') return {...DEFAULT_LEVEL_LABELS, ...p}; }
+  } catch(e) {}
+  return {...DEFAULT_LEVEL_LABELS};
+}
+function saveLevelLabels(obj) { try { localStorage.setItem(LEVEL_KEY_STORE, JSON.stringify(obj)); } catch(e) {} }
+
+// Override LEVELS with saved labels on load
+function refreshLevels() {
+  const saved = loadLevelLabels();
+  LEVEL_KEYS.forEach(k => { LEVELS[k] = saved[k] || DEFAULT_LEVEL_LABELS[k]; });
+}
+
+function openLevelKey() {
+  refreshLevels();
+  const overlay = document.getElementById('level-key-overlay');
+  overlay.style.display = 'flex';
+  renderLevelKeyBody();
+}
+function closeLevelKey() {
+  document.getElementById('level-key-overlay').style.display = 'none';
+}
+
+function renderLevelKeyBody() {
+  const body = document.getElementById('level-key-body');
+  body.innerHTML = LEVEL_KEYS.map(l => {
+    const lv = LEVELS[l];
+    return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">'
+      + levelBadge(l, '')
+      + '<div style="flex:1;">'
+      + '<div style="font-size:11px;font-weight:bold;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;">Label</div>'
+      + '<input type="text" value="' + esc(lv.label) + '" onblur="saveLevelField(\'' + l + '\',\'label\',this.value)" style="width:100%;padding:5px 8px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:14px;font-weight:bold;font-family:var(--font-sans);margin-bottom:4px;" />'
+      + '<div style="font-size:11px;font-weight:bold;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;">Description</div>'
+      + '<input type="text" value="' + esc(lv.desc) + '" onblur="saveLevelField(\'' + l + '\',\'desc\',this.value)" style="width:100%;padding:5px 8px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:13px;color:var(--ink-muted);font-family:var(--font-sans);" />'
+      + '</div></div>';
+  }).join('') + '<div style="padding-top:12px;font-size:12px;color:var(--ink-faint);">Click any field to edit, then click away to save.</div>';
+}
+
+function saveLevelField(levelKey, field, val) {
+  const saved = loadLevelLabels();
+  if (!saved[levelKey]) saved[levelKey] = {...DEFAULT_LEVEL_LABELS[levelKey]};
+  saved[levelKey][field] = val.trim();
+  saveLevelLabels(saved);
+  refreshLevels();
+  renderCamps();
+}
+
+const LEVELS = {
+  'A': { label: 'Level A', desc: 'No impact' },
+  'B': { label: 'Level B', desc: '11% message retained' },
+  'C': { label: 'Level C', desc: 'Cannot reproduce message' },
+  'D': { label: 'Level D', desc: 'Can reproduce message' },
+  'E': { label: 'Level E', desc: 'Same anointed manner' },
+  'F': { label: 'Level F', desc: 'Anointing of the message' },
+  'G': { label: 'Level G', desc: 'Anointing transfer' }
+};
+const LEVEL_KEYS = ['A','B','C','D','E','F','G'];
+
+function levelBadge(level, onclick) {
+  const l = level||'A';
+  const desc = LEVELS[l]?.desc||'';
+  return '<span class="level-badge level-' + l + '" title="' + esc(LEVELS[l]?.label||l) + ': ' + esc(desc) + '"' + (onclick?' onclick="'+onclick+'"':'') + '>' + l + '</span>';
+}
+
+function levelPickerHtml(currentLevel, onchangeFn) {
+  return '<div class="level-picker">' + LEVEL_KEYS.map(l =>
+    '<span class="level-badge level-' + l + '" title="' + esc(LEVELS[l].label) + ': ' + esc(LEVELS[l].desc) + '" onclick="' + onchangeFn + '(\'' + l + '\')" style="' + (currentLevel===l?'transform:scale(1.25);box-shadow:0 2px 8px rgba(0,0,0,0.25);':'opacity:0.5;') + '">' + l + '</span>'
+  ).join('') + '</div>';
+}
+
+const CAMP_DAY_KEY = 'bishoprichard_campday_v1';
+function loadCampDay() { try { const s = localStorage.getItem(CAMP_DAY_KEY); if (s) return JSON.parse(s); } catch(e) {} return null; }
+function saveCampDay(id) { try { localStorage.setItem(CAMP_DAY_KEY, JSON.stringify({id})); } catch(e) {} }
+function clearCampDay() { try { localStorage.removeItem(CAMP_DAY_KEY); } catch(e) {} renderCampDayWidget(); }
+
+function setCampForDay(id) {
+  saveCampDay(id);
+  renderCampDayWidget();
+  const card = document.getElementById('card-' + id);
+  if (card) { card.style.outline = '3px solid var(--gold)'; setTimeout(() => { card.style.outline = ''; }, 1500); }
+}
+
+function setCampDayDate(val) {
+  try { localStorage.setItem('bishoprichard_campday_date_v1', val); } catch(e) {}
+  renderCampDayWidget();
+}
+
+function toggleCampDayWidget() {
+  const inner = document.getElementById('camp-day-inner');
+  const mini = document.getElementById('camp-day-mini');
+  if (!inner || !mini) return;
+  const minimised = inner.style.display === 'none';
+  inner.style.display = minimised ? 'block' : 'none';
+  mini.style.display = minimised ? 'none' : 'block';
+}
+
+function renderCampDayWidget() {
+  const content = document.getElementById('camp-day-content');
+  const dateLabel = document.getElementById('camp-day-date-label');
+  if (!content) return;
+  const DAY_KEY = 'bishoprichard_campday_date_v1';
+  const picker = document.getElementById('camp-day-picker');
+  if (picker && !picker.value) {
+    let saved; try { saved = localStorage.getItem(DAY_KEY); } catch(e) {}
+    const def = new Date(); def.setDate(def.getDate() + 1);
+    picker.value = saved || def.toISOString().slice(0,10);
+  }
+  const selectedDate = picker ? picker.value : '';
+  const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  if (dateLabel && selectedDate) {
+    const d = new Date(selectedDate + 'T12:00:00');
+    dateLabel.textContent = dayNames[d.getDay()].slice(0,3) + ' ' + d.getDate() + ' ' + monthNames[d.getMonth()];
+  }
+  const campDaySaved = loadCampDay();
+  const c = campDaySaved ? camps.find(x => x.id === campDaySaved.id) : null;
+  const sessions = c ? (c.sessions||[]) : [];
+  const totalSess = sessions.length;
+  const tomorrowStr = selectedDate || new Date().toISOString().slice(0,10);
+  const listenedSecs = sessions.filter(s => s.lastListened && s.lastListened.slice(0,10) === tomorrowStr).reduce((sum,s) => sum + parseDurationToSecs(s.duration||''), 0);
+  const listenedSess = sessions.filter(s => s.lastListened && s.lastListened.slice(0,10) === tomorrowStr).length;
+  let targetHours = 1;
+  try { const t = localStorage.getItem('bishoprichard_hourtarget_v1'); if (t) targetHours = Math.round(parseFloat(t)||1); } catch(e) {}
+  const pctDone = targetHours > 0 ? Math.min(100, Math.round((listenedSecs / (targetHours*3600)) * 100)) : 0;
+  const done = pctDone >= 100;
+  const ringColor = done ? '#2a8a2a' : pctDone >= 50 ? '#e6a800' : '#c0392b';
+  const r = 28, circ = 2 * Math.PI * r, offset = circ - (pctDone/100)*circ;
+  const ring = '<svg width="72" height="72" viewBox="0 0 72 72" style="transform:rotate(-90deg)"><circle cx="36" cy="36" r="' + r + '" fill="none" stroke="var(--border)" stroke-width="6"/><circle cx="36" cy="36" r="' + r + '" fill="none" stroke="' + ringColor + '" stroke-width="6" stroke-dasharray="' + circ + '" stroke-dashoffset="' + offset + '" stroke-linecap="round"/></svg>';
+  content.innerHTML =
+    '<div style="padding:10px 12px 8px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center;">'
+    + '<div style="position:relative;width:72px;height:72px;flex-shrink:0;">' + ring
+    + '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
+    + (done ? '<span style="font-size:18px;color:#2a8a2a;">✓</span>' : '<span style="font-size:15px;font-weight:900;color:' + ringColor + ';">' + pctDone + '%</span>')
+    + '</div></div>'
+    + '<div style="flex:1;">'
+    + '<div style="font-size:13px;font-weight:bold;color:' + ringColor + ';">' + Math.round(listenedSecs/3600) + 'h / ' + targetHours + 'h</div>'
+    + '<div style="font-size:11px;color:var(--ink-muted);margin-bottom:4px;">' + listenedSess + ' of ' + totalSess + ' sessions</div>'
+    + '<div style="display:flex;align-items:center;gap:4px;"><input type="number" min="1" max="24" step="1" value="' + targetHours + '" style="width:44px;padding:3px 5px;border:1px solid var(--border-strong);border-radius:4px;font-size:12px;text-align:center;" onchange="setHourTarget(this.value)" /><span style="font-size:11px;color:var(--ink-muted);">hr target</span></div>'
+    + '</div></div>'
+    + '<div style="padding:10px 12px 8px;">'
+    + (c
+      ? '<div style="font-size:13px;font-weight:bold;color:var(--card-header);cursor:pointer;margin-bottom:4px;line-height:1.3;" onclick="openDetail(\'' + c.id + '\')">' + esc(c.name) + '</div>'
+        + '<div class="camp-day-meta">' + (c.preacher||'') + (c.book?(c.preacher?' · ':'')+c.book:'') + '</div>'
+        + (c.link ? '<a href="' + esc(c.link) + '" target="_blank" style="display:flex;align-items:center;justify-content:center;gap:5px;background:var(--gold);color:var(--ink);font-weight:bold;font-size:12px;padding:6px;border-radius:var(--radius);text-decoration:none;margin-bottom:5px;">&#9654; Play</a>' : '')
+        + '<button onclick="openDetail(\'' + c.id + '\')" style="width:100%;padding:5px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--surface2);font-size:11px;cursor:pointer;">Open →</button>'
+        + '<button onclick="clearCampDay()" style="width:100%;padding:3px;border:none;background:none;font-size:10px;color:var(--ink-faint);cursor:pointer;margin-top:3px;">✕ Clear</button>'
+      : '<div style="font-size:11px;color:var(--ink-faint);text-align:center;line-height:1.6;">Click ★ on any camp<br>to set it for this day.</div>'
+    ) + '</div>';
+}
+
+function setHourTarget(val) {
+  const v = Math.max(1, Math.min(24, Math.round(parseFloat(val)||1)));
+  try { localStorage.setItem('bishoprichard_hourtarget_v1', String(v)); } catch(e) {}
+  renderCampDayWidget();
+}
+
+const LEVEL_THRESHOLDS_KEY = 'bishoprichard_level_thresholds_v1';
+const DEFAULT_THRESHOLDS = {A:1, B:2, C:3, D:10, E:25, F:40, G:50};
+function getLevelThresholds() {
+  try { const s = localStorage.getItem(LEVEL_THRESHOLDS_KEY); if (s) return {...DEFAULT_THRESHOLDS, ...JSON.parse(s)}; } catch(e) {}
+  return {...DEFAULT_THRESHOLDS};
+}
+function saveLevelThresholds(obj) { try { localStorage.setItem(LEVEL_THRESHOLDS_KEY, JSON.stringify(obj)); } catch(e) {} }
+function levelFromTally(t) {
+  const th = getLevelThresholds();
+  if (t >= th.G) return 'G';
+  if (t >= th.F) return 'F';
+  if (t >= th.E) return 'E';
+  if (t >= th.D) return 'D';
+  if (t >= th.C) return 'C';
+  if (t >= th.B) return 'B';
+  if (t >= th.A) return 'A';
+  return 'A';
+}
+function saveLevelThresholdField(level, val) {
+  const th = getLevelThresholds();
+  const n = parseInt(val); if (isNaN(n) || n < 1) return;
+  th[level] = n; saveLevelThresholds(th);
+  // Recalculate all session levels
+  camps.forEach(c => (c.sessions||[]).forEach(s => { s.level = levelFromTally(s.tally||0); }));
+  save(); renderCamps();
+}
+
+
+
+// ===== YOUTUBE PLAYLIST IMPORT =====
+const YT_KEY_STORE = 'bishoprichard_yt_api_key_v2';
+
+function getYTKey() { try { return localStorage.getItem(YT_KEY_STORE)||''; } catch(e){ return ''; } }
+function saveYTKey() {
+  const k = (document.getElementById('yt-api-key')||{}).value||'';
+  if (!k.trim()) return;
+  try { localStorage.setItem(YT_KEY_STORE, k.trim()); } catch(e){}
+  document.getElementById('yt-progress').textContent = '✓ Key saved.';
+  document.getElementById('yt-key-section').style.display = 'none';
+}
+
+function initYTKeyUI() {
+  const k = getYTKey();
+  const el = document.getElementById('yt-api-key');
+  const sec = document.getElementById('yt-key-section');
+  if (el && k) { el.value = k; if (sec) sec.style.display = 'none'; }
+}
+
+async function importFromYouTube() {
+  const prog = document.getElementById('yt-progress');
+  const setP = msg => { if (prog) prog.textContent = msg; };
+  let key = getYTKey() || ((document.getElementById('yt-api-key')||{}).value||'').trim();
+  if (!key) { setP('✗ Please enter your API key first.'); return; }
+  const url = ((document.getElementById('yt-playlist-url')||{}).value||'').trim();
+  if (!url) { setP('✗ Please paste a playlist URL.'); return; }
+  try { localStorage.setItem(YT_KEY_STORE, key); } catch(e){}
+
+  const plMatch = url.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+  const vidMatch = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (!plMatch && !vidMatch) { setP('✗ Could not read playlist ID from URL.'); return; }
+
+  const targetId = (document.getElementById('edit-id')||{}).value || detailId;
+  const camp = targetId ? camps.find(x=>x.id===targetId) : null;
+  if (!camp) { setP('✗ Save the camp first, then import.'); return; }
+
+  setP('⏳ Fetching playlist...');
+  try {
+    let videos = [];
+    if (plMatch) {
+      let pageToken = '', page = 1;
+      do {
+        setP('⏳ Page ' + page + '...');
+        const r = await fetch('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId='+plMatch[1]+'&key='+key+(pageToken?'&pageToken='+pageToken:''));
+        const d = await r.json();
+        if (d.error) { setP('✗ ' + d.error.message); return; }
+        (d.items||[]).forEach(it => { const v=it.snippet.resourceId.videoId; if(v) videos.push({id:v,title:it.snippet.title,pos:it.snippet.position}); });
+        pageToken = d.nextPageToken||''; page++;
+      } while(pageToken);
+    } else {
+      videos = [{id:vidMatch[1],title:'',pos:0}];
+    }
+    if (!videos.length) { setP('✗ No videos found.'); return; }
+
+    setP('⏳ Getting durations for '+videos.length+' videos...');
+    const durs = {};
+    for (let i=0;i<videos.length;i+=50) {
+      const ids = videos.slice(i,i+50).map(v=>v.id).join(',');
+      const r = await fetch('https://www.googleapis.com/youtube/v3/videos?part=contentDetails,snippet&id='+ids+'&key='+key);
+      const d = await r.json();
+      if (d.error) { setP('✗ '+d.error.message); return; }
+      (d.items||[]).forEach(it => { durs[it.id]={dur:ptToTime(it.contentDetails.duration),title:it.snippet.title}; });
+    }
+
+    let added=0;
+    if (!camp.sessions) camp.sessions=[];
+    videos.sort((a,b)=>a.pos-b.pos).forEach(v => {
+      const link='https://www.youtube.com/watch?v='+v.id;
+      if (camp.sessions.some(s=>s.link===link)) return;
+      const info=durs[v.id]||{};
+      camp.sessions.push({num:String(camp.sessions.length+1),title:info.title||v.title||'Session '+(camp.sessions.length+1),duration:info.dur||'',link,tally:0,rating:0,level:'A',note:'',book:'',chapter:'',scripture:'',year:'',mentions:{preachers:[],books:[],messages:[],camps:[]}});
+      added++;
+    });
+    recalcCampDuration(camp); save(); renderCamps();
+    if (detailId===targetId) openDetail(targetId);
+    setP('✓ Imported '+added+' sessions! ('+(videos.length-added)+' already existed)');
+  } catch(e) { setP('✗ Error: '+e.message); }
+}
+
+async function openPasteImportInDetail() {
+  const url = prompt('Paste the YouTube playlist URL:');
+  if (!url) return;
+  let key = getYTKey();
+  if (!key) { key = prompt('Paste your YouTube API key (one time only):'); if (!key) return; try{localStorage.setItem(YT_KEY_STORE,key.trim());}catch(e){} }
+  const prog = {textContent:''};
+  // reuse importFromYouTube logic with temp inputs
+  const tmpUrl = document.createElement('input'); tmpUrl.id='yt-playlist-url-tmp'; tmpUrl.value=url; document.body.appendChild(tmpUrl);
+  const tmpKey = document.createElement('input'); tmpKey.id='yt-api-key-tmp'; tmpKey.value=key; document.body.appendChild(tmpKey);
+  const tmpProg = document.createElement('div'); tmpProg.id='yt-progress-tmp'; document.body.appendChild(tmpProg);
+  // swap IDs temporarily
+  const origUrl = document.getElementById('yt-playlist-url'); if(origUrl) origUrl.id='yt-playlist-url-bak';
+  const origKey = document.getElementById('yt-api-key'); if(origKey) origKey.id='yt-api-key-bak';
+  const origProg = document.getElementById('yt-progress'); if(origProg) origProg.id='yt-progress-bak';
+  tmpUrl.id='yt-playlist-url'; tmpKey.id='yt-api-key'; tmpProg.id='yt-progress';
+  await importFromYouTube();
+  const msg = tmpProg.textContent;
+  // restore
+  tmpUrl.remove(); tmpKey.remove(); tmpProg.remove();
+  if(origUrl) origUrl.id='yt-playlist-url';
+  if(origKey) origKey.id='yt-api-key';
+  if(origProg) origProg.id='yt-progress';
+  if(msg) alert(msg);
+}
+
+function ptToTime(pt) {
+  if (!pt) return '';
+  const h=parseInt((pt.match(/(\d+)H/)||[0,0])[1])||0;
+  const m=parseInt((pt.match(/(\d+)M/)||[0,0])[1])||0;
+  const s=parseInt((pt.match(/(\d+)S/)||[0,0])[1])||0;
+  return h>0 ? h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0') : m+':'+String(s).padStart(2,'0');
+}
+
+function isSingleMsgType(c) {
+  return c && (c.type||'').toLowerCase().includes('single');
+}
+
+// ===== MENTIONS =====
+// ===== WINDOWS =====
+function renderCampWindows() {
+  const el = document.getElementById('sp-windows-container'); if (!el) return;
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  const isNew = (sessionPanelIdx === null || sessionPanelIdx === undefined || sessionPanelIdx === -1);
+  let wins = [];
+  if (!isNew) {
+    const s = c.sessions ? c.sessions[sessionPanelIdx] : null;
+    wins = s ? (s.windows || []) : [];
+  }
+  el.innerHTML = wins.map((w,i) =>
+    `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;position:relative;">
+      <button onclick="removeCampWindow(${i})" style="position:absolute;top:8px;right:8px;background:none;border:none;cursor:pointer;color:var(--ink-faint);font-size:14px;">✕</button>
+      <div style="margin-bottom:8px;">
+        <label style="font-size:11px;font-weight:bold;text-transform:uppercase;color:var(--ink-muted);display:block;margin-bottom:4px;">Title</label>
+        <input type="text" value="${esc(w.title||'')}" placeholder="e.g. The Open Door"
+          onblur="saveCampWindow(${i},'title',this.value)"
+          style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;" />
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:bold;text-transform:uppercase;color:var(--ink-muted);display:block;margin-bottom:4px;">Story</label>
+        <textarea onblur="saveCampWindow(${i},'story',this.value)"
+          style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-family:var(--font-sans);resize:vertical;min-height:80px;">${esc(w.story||'')}</textarea>
+      </div>
+    </div>`
+  ).join('') +
+  `<button onclick="addCampWindow()" style="display:flex;align-items:center;gap:6px;padding:7px 14px;border:1.5px dashed var(--border-strong);border-radius:var(--radius);background:transparent;color:var(--navy);cursor:pointer;font-size:13px;font-family:var(--font-sans);margin-top:4px;"><span style="font-size:18px;line-height:1;">+</span> Add Window</button>`;
+}
+
+function addCampWindow() {
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  if (sessionPanelIdx === null || sessionPanelIdx === undefined) {
+    alert('Please save this session first, then you can add Windows.');
+    return;
+  }
+  if (!c.sessions || !c.sessions[sessionPanelIdx]) return;
+  const s = c.sessions[sessionPanelIdx];
+  if (!s.windows) s.windows = [];
+  s.windows.push({title:'', story:''});
+  save(); renderCampWindows();
+}
+
+function removeCampWindow(idx) {
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  if (!c.sessions || !c.sessions[sessionPanelIdx]) return;
+  const s = c.sessions[sessionPanelIdx];
+  if (!s.windows) return;
+  s.windows.splice(idx,1); save(); renderCampWindows();
+}
+
+function saveCampWindow(idx, field, val) {
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  if (!c.sessions || !c.sessions[sessionPanelIdx]) return;
+  const s = c.sessions[sessionPanelIdx];
+  if (!s.windows || !s.windows[idx]) return;
+  s.windows[idx][field] = val; save();
+}
+
+let sessionMentions = {preachers:[],books:[],messages:[],camps:[]};
+
+function buildMentionSection(mentions) {
+  const m = mentions || {preachers:[],books:[],messages:[],camps:[]};
+  const rows = [
+    {key:'preachers', label:'👤 Preacher',  icon:'👤', cls:'mention-preacher'},
+    {key:'books',     label:'📖 Book',       icon:'📖', cls:'mention-book'},
+    {key:'messages',  label:'🎧 Message',   icon:'🎧', cls:'mention-message'},
+    {key:'camps',     label:'⛺ Camp',       icon:'⛺', cls:'mention-camp'}
+  ];
+  let html = '<div class="mention-section"><div class="mention-section-header">@ Mentions</div>';
+  rows.forEach(r => {
+    const chips = (m[r.key]||[]).map((v,i) =>
+      '<span class="mention-chip ' + r.cls + '">' + esc(v)
+      + ' <button onclick="removeMention(\'' + r.key + '\',' + i + ')" style="background:none;border:none;cursor:pointer;font-size:11px;color:inherit;padding:0 0 0 3px;opacity:0.7;">✕</button></span>'
+    ).join('');
+    html += '<div class="mention-row">'
+      + '<div class="mention-row-label">' + r.label + '</div>'
+      + '<div class="mention-chips-wrap" id="mchips-' + r.key + '">' + chips + '</div>'
+      + '<div class="mention-add-row">'
+      + '<input type="text" id="minput-' + r.key + '" placeholder="Add ' + r.label.split(' ')[1] + '..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();addMention(\'' + r.key + '\');}" />'
+      + '<button onclick="addMention(\'' + r.key + '\')">+ Add</button>'
+      + '</div></div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function addMention(key) {
+  const inp = document.getElementById('minput-' + key);
+  if (!inp || !inp.value.trim()) return;
+  const val = inp.value.trim(); inp.value = '';
+  if (!sessionMentions[key]) sessionMentions[key] = [];
+  if (!sessionMentions[key].includes(val)) sessionMentions[key].push(val);
+  refreshMentionChips(key);
+  saveMentionsToSession();
+}
+
+function removeMention(key, idx) {
+  if (sessionMentions[key]) sessionMentions[key].splice(idx, 1);
+  refreshMentionChips(key);
+  saveMentionsToSession();
+}
+
+function refreshMentionChips(key) {
+  const wrap = document.getElementById('mchips-' + key);
+  if (!wrap) return;
+  const clsMap = {preachers:'mention-preacher',books:'mention-book',messages:'mention-message',camps:'mention-camp'};
+  wrap.innerHTML = (sessionMentions[key]||[]).map((v,i) =>
+    '<span class="mention-chip ' + (clsMap[key]||'') + '">' + esc(v)
+    + ' <button onclick="removeMention(\'' + key + '\',' + i + ')" style="background:none;border:none;cursor:pointer;font-size:11px;color:inherit;padding:0 0 0 3px;opacity:0.7;">✕</button></span>'
+  ).join('');
+}
+
+function saveMentionsToSession() {
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].mentions = JSON.parse(JSON.stringify(sessionMentions));
+  save();
+}
+
+function campLevel(c) {
+  const sessions = (c.sessions||[]).filter(s => (s.tally||0) >= 1 && s.level);
+  if (!sessions.length) return 'A';
+  const idx = Math.max(...sessions.map(s => LEVEL_KEYS.indexOf(s.level)).filter(i => i >= 0));
+  return idx >= 0 ? LEVEL_KEYS[idx] : 'A';
+}
+
+function setSessionLevel(idx, level) {
+  const c = camps.find(x=>x.id===detailId); if (!c||!c.sessions[idx]) return;
+  c.sessions[idx].level = level;
+  save(); renderCamps();
+  // Update picker in place
+  const lp = document.getElementById('sp-level-picker');
+  if (lp) lp.innerHTML = LEVEL_KEYS.map(l =>
+    '<span class="level-badge level-' + l + '" title="' + esc(LEVELS[l].label) + ': ' + esc(LEVELS[l].desc) + '" onclick="setSessionLevel(' + idx + ',\'' + l + '\')" style="' + (level===l?'transform:scale(1.25);box-shadow:0 2px 8px rgba(0,0,0,0.25);':'opacity:0.5;') + '">' + l + '</span>'
+  ).join('');
+  const descEl = document.getElementById('sp-level-desc-ex');
+  if (descEl) descEl.textContent = (LEVELS[level]?.label||level) + ': ' + (LEVELS[level]?.desc||'');
+}
+
+function setNewSessionLevel(level) {
+  spNewLevel = level;
+  const lp = document.getElementById('sp-level-picker');
+  if (lp) lp.innerHTML = LEVEL_KEYS.map(l =>
+    '<span class="level-badge level-' + l + '" title="' + esc(LEVELS[l].label) + ': ' + esc(LEVELS[l].desc) + '" onclick="setNewSessionLevel(\'' + l + '\')" style="' + (level===l?'transform:scale(1.25);box-shadow:0 2px 8px rgba(0,0,0,0.25);':'opacity:0.5;') + '">' + l + '</span>'
+  ).join('');
+}
+
+function buildBookmarkBar(s, idx) {
+  const bm = s.bookmark;
+  const bmSecs = bm ? parseDurationToSecs(bm) : 0;
+  const totalSecs = parseDurationToSecs(s.duration||'');
+  const pct = totalSecs > 0 && bmSecs > 0 ? Math.min(100, Math.round(bmSecs/totalSecs*100)) : 0;
+  const sliderVal = totalSecs > 0 ? Math.min(totalSecs, bmSecs) : 0;
+
+  const timeDisplay = totalSecs > 0
+    ? '<span id="sp-bm-display" style="font-size:15px;font-weight:bold;color:var(--card-header);min-width:70px;text-align:center;">' + (bmSecs > 0 ? secsToTimecode(bmSecs) : '0:00') + '</span>'
+    : '<span style="font-size:12px;color:var(--ink-faint);">Add a session duration first to use the slider</span>';
+
+  const slider = totalSecs > 0
+    ? '<div style="flex:1;display:flex;flex-direction:column;gap:4px;">'
+      + '<input type="range" id="sp-bm-slider" min="0" max="' + totalSecs + '" value="' + sliderVal + '" step="30" '
+      + 'style="width:100%;accent-color:var(--gold);cursor:pointer;" '
+      + 'oninput="updateBookmarkDisplay(this.value,' + totalSecs + ')" '
+      + 'onchange="saveBookmarkFromSlider(' + idx + ',this.value,' + totalSecs + ')" />'
+      + '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink-faint);">'
+      + '<span>0:00</span><span>' + (s.duration||'—') + '</span></div>'
+      + '</div>'
+    : '<div style="flex:1;"></div>';
+
+  return '<div class="bookmark-bar">'
+    + '<span style="font-size:13px;font-weight:bold;color:var(--ink-muted);white-space:nowrap;">&#128278; Position</span>'
+    + slider
+    + timeDisplay
+    + (bmSecs > 0 ? '<span style="font-size:12px;background:#fff3cd;border:1px solid var(--gold);border-radius:4px;padding:3px 8px;color:#856404;white-space:nowrap;">' + pct + '% through</span>'
+      + '<button onclick="clearBookmark('+idx+')" style="background:none;border:none;cursor:pointer;font-size:16px;color:#aaa;" title="Clear bookmark">✕</button>' : '')
+    + '</div>';
+}
+
+function secsToTimecode(secs) {
+  secs = Math.round(secs);
+  const h = Math.floor(secs/3600), m = Math.floor((secs%3600)/60), s = secs%60;
+  return (h ? h+':' : '') + String(m).padStart(h?2:1,'0') + ':' + String(s).padStart(2,'0');
+}
+
+function updateBookmarkDisplay(val, total) {
+  const el = document.getElementById('sp-bm-display');
+  if (el) el.textContent = secsToTimecode(Number(val));
+}
+
+function saveBookmarkFromSlider(idx, val, total) {
+  const c = camps.find(x=>x.id===detailId); if (!c||!c.sessions[idx]) return;
+  const secs = Number(val);
+  c.sessions[idx].bookmark = secs > 0 ? secsToTimecode(secs) : '';
+  save(); renderCamps(); refreshDetailTime();
+  // Refresh bookmark bar in place
+  const bmArea = document.querySelector('.bookmark-bar');
+  if (bmArea) bmArea.outerHTML = buildBookmarkBar(c.sessions[idx], idx);
+}
+
+function saveBookmark(idx) {
+  const c = camps.find(x=>x.id===detailId); if (!c||!c.sessions[idx]) return;
+  const val = document.getElementById('sp-bookmark') ? document.getElementById('sp-bookmark').value.trim() : '';
+  c.sessions[idx].bookmark = val || '';
+  save(); renderCamps(); refreshDetailTime();
+  const bmArea = document.querySelector('.bookmark-bar');
+  if (bmArea) bmArea.outerHTML = buildBookmarkBar(c.sessions[idx], idx);
+}
+
+function clearBookmark(idx) {
+  const c = camps.find(x=>x.id===detailId); if (!c||!c.sessions[idx]) return;
+  c.sessions[idx].bookmark = '';
+  save(); renderCamps(); refreshDetailTime();
+  const bmArea = document.querySelector('.bookmark-bar');
+  if (bmArea) bmArea.outerHTML = buildBookmarkBar(c.sessions[idx], idx);
+}
+
+function refreshDetailTime() {
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  const lt = document.getElementById('dp-listened-time');
+  const ft = document.getElementById('dp-finish-time');
+  const fl = document.getElementById('dp-finish-label');
+  if (lt) lt.textContent = campTotalListenedTime(c);
+  if (ft && fl) {
+    const rem = timeRemaining(c);
+    const done = rem === '0:00';
+    ft.textContent = rem;
+    ft.style.color = done ? '#2a8a2a' : '#c00';
+    fl.style.color = done ? '#2a8a2a' : '#c00';
+    if (done) ft.textContent = '0:00 ✓';
+  }
+}
+
+function timeRemaining(c) {
+  const totalSecs = parseDurationToSecs(campTotalTime(c));
+  const listenedSecs = campListenedSecs(c);
+  const rem = Math.max(0, totalSecs - listenedSecs);
+  if (!rem || !totalSecs) return '0:00';
+  const h = Math.floor(rem/3600), m = Math.floor((rem%3600)/60), s = rem%60;
+  return (h?h+':':'') + String(m).padStart(h?2:1,'0') + ':' + String(s).padStart(2,'0');
+}
+
+function campTotalTime(c) {
+  const sessions = c.sessions||[];
+  const totalSecs = sessions.reduce((sum, s) => sum + parseDurationToSecs(s.duration||''), 0);
+  if (totalSecs > 0) {
+    const h = Math.floor(totalSecs / 3600);
+    const m = Math.floor((totalSecs % 3600) / 60);
+    const s = totalSecs % 60;
+    return (h > 0 ? h + ':' : '') + String(m).padStart(h>0?2:1,'0') + ':' + String(s).padStart(2,'0');
+  }
+  // Fall back to manual camp duration
+  if (!c.duration) return '0:00';
+  const d = c.duration.trim();
+  if (/^\d+:\d{2}(:\d{2})?$/.test(d)) return d;
+  const mins = parseInt(d);
+  if (!isNaN(mins) && mins > 0) {
+    const h = Math.floor(mins/60), m = mins%60;
+    return h > 0 ? h + ':' + String(m).padStart(2,'0') : '0:' + String(m).padStart(2,'0');
+  }
+  return d || '0:00';
+}
+
+function saveDuration(val) {
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  c.duration = val.trim(); save(); renderCamps();
+  // Update time pill in header
+  const pills = document.querySelectorAll('.detail-header .meta-pill');
+  pills.forEach(p => { if (p.textContent.includes('⏱')) p.textContent = '⏱ ' + campTotalTime(c); });
+}
+
+const BOOK_KEY = 'bishoprichard_books_v2';
+
+function loadBooks() {
+  try {
+    const stored = localStorage.getItem(BOOK_KEY);
+    if (stored !== null) { const p = JSON.parse(stored); if (Array.isArray(p)) return p; }
+  } catch(e) {}
+  return [];
+}
+function saveBooks(books) { try { localStorage.setItem(BOOK_KEY, JSON.stringify(books)); } catch(e) {} }
+function getBooks() { return loadBooks().sort((a,b) => a.localeCompare(b)); }
+
+function handleBookChange(sel) {
+  if (sel.value === '_add_new_') {
+    const name = prompt('Enter book title:');
+    if (!name || !name.trim()) { sel.value = ''; return; }
+    const trimmed = name.trim();
+    const books = loadBooks();
+    if (!books.some(b => b.toLowerCase() === trimmed.toLowerCase())) {
+      books.push(trimmed);
+      saveBooks(books);
+    }
+    sel.innerHTML = bdhmBookOptions(trimmed);
+    sel.value = trimmed;
+  } else if (sel.value === '_manage_') {
+    manageBdhmBooks(sel);
+  }
+}
+
+function bdhmBookOptions(selected) {
+  const books = getBooks();
+  return '<option value="">-- Select Book --</option>'
+    + '<option value="_add_new_">+ Add new book...</option>'
+    + (getBooks().length ? '<option value="_manage_">✎ Edit / remove books...</option>' : '')
+    + books.map(b => '<option value="' + b.replace(/"/g,'&quot;') + '"' + (b===selected?' selected':'') + '>' + b + '</option>').join('');
+}
+
+function manageBdhmBooks(sel) {
+  const books = loadBooks();
+  if (!books.length) { alert('No books added yet.'); sel.value = ''; return; }
+  const list = books.map((b,i) => (i+1) + '. ' + b).join('\n');
+  const input = prompt('Your books (edit titles or delete a line to remove):\n\n' + list);
+  if (input === null) { sel.value = ''; return; }
+  const updated = input.split('\n')
+    .map(line => line.replace(/^\d+\.\s*/, '').trim())
+    .filter(Boolean);
+  saveBooks(updated);
+  sel.innerHTML = bdhmBookOptions('');
+  sel.value = '';
+}
+
+/* SESSION PANEL */
+let sessionPanelIdx = null;
+let sessionPanelIsNew = false;
+
+function openBulkAdd() {
+  const overlay = document.getElementById('bulk-add-overlay');
+  overlay.style.display = 'flex';
+  document.getElementById('bulk-add-result').textContent = '';
+  // Build initial 10 empty rows
+  const tbody = document.getElementById('bulk-tbody');
+  tbody.innerHTML = '';
+  for (let i = 0; i < 10; i++) addBulkRow(false);
+  // Focus first title cell
+  const first = tbody.querySelector('input.bulk-title');
+  if (first) first.focus();
+}
+
+function closeBulkAdd() {
+  document.getElementById('bulk-add-overlay').style.display = 'none';
+}
+
+function addBulkRow(focus) {
+  const tbody = document.getElementById('bulk-tbody');
+  const rowNum = tbody.children.length + 1;
+  const tr = document.createElement('tr');
+  tr.style.borderBottom = '1px solid var(--border)';
+  tr.innerHTML =
+    '<td style="padding:4px 6px;"><input type="number" class="bulk-num" value="' + rowNum + '" min="1" style="width:46px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:13px;text-align:center;font-family:var(--font-sans);" /></td>'
+    + '<td style="padding:4px 6px;"><input type="text" class="bulk-title" placeholder="Session title..." style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:4px;font-size:14px;font-family:var(--font-sans);" /></td>'
+    + '<td style="padding:4px 6px;"><input type="text" class="bulk-dur" placeholder="13245" style="width:100px;padding:7px 9px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:var(--font-sans);" oninput="formatDurInput(this)" maxlength="7" /></td>'
+    + '<td style="padding:4px 6px;text-align:center;"><button onclick="this.closest(\'tr\').remove();renumberBulkRows();" style="background:none;border:none;cursor:pointer;color:#aaa;font-size:16px;" title="Remove row">&#215;</button></td>';
+  tbody.appendChild(tr);
+  if (focus !== false) {
+    tr.querySelector('input.bulk-title').focus();
+  }
+}
+
+function renumberBulkRows() {
+  const rows = document.querySelectorAll('#bulk-tbody tr');
+  rows.forEach((tr, i) => {
+    const numCell = tr.querySelector('td:first-child');
+    if (numCell) numCell.textContent = i + 1;
+  });
+}
+
+function bulkAddSessions() {
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  if (!c.sessions) c.sessions = [];
+  const rows = document.querySelectorAll('#bulk-tbody tr');
+  let added = 0;
+  rows.forEach(tr => {
+    const title = (tr.querySelector('.bulk-title')||{}).value?.trim() || '';
+    if (!title) return; // skip empty rows
+    const duration = (tr.querySelector('.bulk-dur')||{}).value?.trim() || '';
+    const bulkNum = (tr.querySelector('.bulk-num')||{}).value?.trim() || '';
+    const link = ''; const year = '';
+    c.sessions.push({
+      num: bulkNum || String(c.sessions.length + 1),
+      title, duration, link, year,
+      tally: 0, rating: 0, level: 'A', note: '', book: '', chapter: '', scripture: '',
+      mentions: {preachers:[],books:[],messages:[],camps:[]}
+    });
+    added++;
+  });
+  if (!added) { document.getElementById('bulk-add-result').textContent = 'Please fill in at least one title.'; return; }
+  recalcCampDuration(c);
+  save(); renderCamps();
+  openDetail(detailId);
+  document.getElementById('bulk-add-result').innerHTML = '<span style="color:green;font-weight:bold;">✓ Added ' + added + ' sessions!</span>';
+  setTimeout(() => closeBulkAdd(), 1000);
+}
+
+function openNewSessionPanel() {
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  sessionPanelIdx = null;
+  sessionPanelIsNew = true;
+  const nextNum = String((c.sessions||[]).length + 1);
+  document.getElementById('sp-num').value = nextNum;
+  sessionMentions = {preachers:[],books:[],messages:[],camps:[]};
+  const tdN = document.getElementById('sp-title-display');
+  if (tdN) tdN.textContent = 'Enter session title...';
+  renderSessionLevelKeyStrip('A');
+  
+  const bookOpts = bdhmBookOptions('');
+  document.getElementById('sp-body').innerHTML =
+    '<div style="margin-bottom:18px;">'
+    + '<label style="font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink-muted);display:block;margin-bottom:6px;">Session Title</label>'
+    + '<input id="sp-title-body" type="text" value="" oninput="var d=document.getElementById(\'sp-title-display\');if(d)d.textContent=this.value||\'Enter session title...\';" onblur="saveSessionPanelTitle(this.value)" style="width:100%;padding:10px 12px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:18px;font-weight:bold;font-family:var(--font);color:var(--ink);" />'
+    + '</div>'
+    + '<div class="session-panel-meta">'
+    + '<div class="session-panel-meta-field"><label>Book</label>'
+    + '<select id="sp-book" onchange="handleBookChange(this)">' + bookOpts + '</select></div>'
+    + '<div class="session-panel-meta-field"><label>Chapter(s)</label>'
+    + '<div id="chapter-chips" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;min-height:20px;"></div>'
+    + '<div style="display:flex;gap:6px;">'
+    + '<input type="number" id="sp-chapter-input" min="1" max="150" placeholder="e.g. 3" style="width:70px;padding:10px 8px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:14px;" onkeydown="if(event.key===&apos;Enter&apos;){event.preventDefault();addChapterChip();}" />'
+    + '<button type="button" onclick="addChapterChip()" style="background:var(--surface3);border:1px solid var(--border-strong);border-radius:var(--radius);padding:6px 10px;cursor:pointer;font-size:12px;white-space:nowrap;">+ Add</button>'
+    + '</div>'
+    + '<input type="hidden" id="sp-chapter" /></div>'
+    + '<div class="session-panel-meta-field"><label>Scripture Reference</label>'
+    + '<input id="sp-scripture" type="text" /></div>'
+    + '<div class="session-panel-meta-field"><label>Session Duration</label>'
+    + '<input id="sp-duration" oninput="formatDurInput(this)" maxlength="7" type="text" placeholder="13245" /></div>'
+    + '<div class="session-panel-meta-field"><label>Year</label>'
+    + '<input id="sp-year" type="text" placeholder="e.g. 2024" /></div>'
+    + '<div class="session-panel-meta-field"><label>Country</label>'
+    + '<input id="sp-country" type="text" placeholder="e.g. Ghana" /></div>'
+    + (isSingleMsgType(c) ? '<div class="session-panel-meta-field" style="grid-column:1/-1;"><label>Session Link (URL)</label>'
+    + '<input id="sp-link" type="text" onblur="autoFetchYTDuration(this.value, false)" /></div>' : '')
+    + '</div>'
+    + '<div class="rte-wrap">' + '<div class="rte-toolbar">' + '<button type="button" class="rte-btn" onclick="rteCmd(\'bold\')" title="Bold"><b>B</b></button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'italic\')" title="Italic"><i>I</i></button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'underline\')" title="Underline"><u>U</u></button>' + '<span class="rte-divider"></span>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'formatBlock\',\'h2\')" title="Heading">H2</button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'formatBlock\',\'h3\')" title="Subheading">H3</button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'formatBlock\',\'p\')" title="Paragraph">¶</button>' + '<span class="rte-divider"></span>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'insertUnorderedList\')" title="Bullet list">• List</button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'insertOrderedList\')" title="Numbered list">1. List</button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'formatBlock\',\'blockquote\')" title="Quote">" Quote</button>' + '<span class="rte-divider"></span>' + '<select onchange="rteFontSize(this.value);this.value=\'\'" title="Font size" style="padding:3px 4px;border:1px solid var(--border-strong);border-radius:4px;font-size:12px;cursor:pointer;background:var(--surface);"><option value="">Size</option><option value="12px">Small</option><option value="15px">Normal</option><option value="18px">Large</option><option value="22px">X-Large</option></select>' + '<button type="button" class="rte-btn" onclick="rteClear()" title="Clear formatting">✕ Clear</button>' + '</div>'
+    + '<div class="session-panel-notes" id="sp-notes" contenteditable="true" oninput="saveSessionPanelNotesRTE()"></div>'
+    + '</div>'
+    + '<div style="margin-top:16px;margin-bottom:16px;">'
+    + '<div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.8px;color:var(--ink-faint);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);">🪟 Windows</div>'
+    + '<div id="sp-windows-container"></div>'
+    + '</div>'
+    + buildMentionSection(null)
+    + '<div class="session-panel-tally" style="flex-wrap:wrap;gap:16px;">'
+    + '<div id="sp-saved-msg" style="display:none;font-size:12px;color:green;padding:4px 0;">✓ Saved</div>'
+    + '<div style="display:flex;align-items:center;gap:10px;">'
+    + '<span class="session-panel-tally-label">Receptivity</span>'
+    + '<div id="sp-session-stars" class="stars">' + sessionStarsHtml(-1, 0) + '</div>'
+    + '</div>'
+    + '<div style="display:flex;align-items:center;gap:10px;">'
+    + '<span class="session-panel-tally-label">Times Listened</span>'
+    + '<button class="tally-btn" style="width:34px;height:34px;font-size:20px;" onclick="spNewTallyChange(-1)">&#8722;</button>'
+    + '<span class="tally-count" id="sp-new-tally" style="font-size:24px;">0</span>'
+    + '<button class="tally-btn" style="width:34px;height:34px;font-size:20px;" onclick="spNewTallyChange(1)">&#43;</button>'
+    + '</div>'
+    + '</div>'
+    + '<div style="margin-top:20px;padding-top:20px;border-top:2px solid var(--border);display:flex;gap:10px;">'
+    + '<button class="btn btn-gold" style="font-size:16px;padding:12px 28px;" onclick="saveNewSessionFromPanel()">Save Session</button>'
+    + '<button class="btn btn-outline" style="font-size:16px;padding:12px 28px;" onclick="closeSessionPanel()">Cancel</button>'
+    + '</div>';
+  document.getElementById('session-overlay').classList.add('open');
+  renderCampWindows();
+  setTimeout(() => document.getElementById('sp-title-body').focus(), 50);
+}
+
+let spNewRating = 0;
+let spNewTally = 0;
+let spNewLevel = 'A';
+
+function spNewStarClick(r) {
+  spNewRating = spNewRating === r ? 0 : r;
+  const el = document.getElementById('sp-session-stars');
+  if (el) el.innerHTML = sessionStarsHtml(-1, spNewRating);
+}
+
+function spNewTallyChange(d) {
+  spNewTally = Math.max(0, spNewTally + d);
+  const el = document.getElementById('sp-new-tally');
+  if (el) el.textContent = spNewTally;
+}
+
+function saveNewSessionFromPanel() {
+  const c = camps.find(x=>x.id===detailId); if (!c) return;
+  const num = document.getElementById('sp-num').value.trim();
+  const title = (document.getElementById('sp-title-body') || document.getElementById('sp-title')).value.trim();
+  const book = document.getElementById('sp-book').value;
+  const chapter = getChapterValue();
+  const scripture = document.getElementById('sp-scripture').value.trim();
+  const duration = document.getElementById('sp-duration').value.trim();
+  const year = (document.getElementById('sp-year')||{}).value?.trim()||'';
+  const country = (document.getElementById('sp-country')||{}).value?.trim()||'';
+  const link = (document.getElementById('sp-link')||{}).value?.trim()||'';
+  const note = document.getElementById('sp-notes').innerHTML;
+  if (!c.sessions) c.sessions = [];
+  const newSession = {
+    num: num || String(c.sessions.length + 1),
+    title, book: book === '_add_new_' ? '' : book,
+    chapter, scripture, duration, year, country, link, note,
+    rating: spNewRating, level: levelFromTally(spNewTally),
+    tally: spNewTally, mentions: JSON.parse(JSON.stringify(sessionMentions)),
+    lastListened: spNewTally > 0 ? new Date().toISOString() : ''
+  };
+  // Insert at correct position if num conflicts with existing, else append
+  const targetNum = parseInt(newSession.num)||0;
+  const existingNums = c.sessions.map(s => parseInt(s.num)||0);
+  if (targetNum > 0 && existingNums.includes(targetNum)) {
+    // Conflict — insert before the existing session with this number
+    c.sessions.splice(targetNum - 1, 0, newSession);
+  } else if (targetNum > 0 && targetNum <= c.sessions.length) {
+    c.sessions.splice(targetNum - 1, 0, newSession);
+  } else {
+    c.sessions.push(newSession);
+  }
+  // Renumber all sessions sequentially
+  c.sessions.forEach((s,i) => { s.num = String(i+1); });
+  // Recalculate camp average rating and total duration
+  const ratings = c.sessions.map(s => s.rating||0).filter(r => r > 0);
+  c.rating = ratings.length ? Math.round(ratings.reduce((a,b)=>a+b,0) / ratings.length) : 0;
+  if (spNewTally > 0) c.lastListened = new Date().toISOString();
+  recalcCampDuration(c);
+  spNewRating = 0; spNewTally = 0; spNewLevel = 'A';
+  save(); renderCamps();
+  sessionPanelIsNew = false;
+  const newIdx = targetNum > 0 && targetNum <= c.sessions.length ? targetNum - 1 : c.sessions.length - 1;
+  sessionPanelIdx = newIdx;
+  const msg = document.getElementById('sp-saved-msg');
+  if (msg) { msg.style.display = 'inline'; setTimeout(() => { msg.style.display = 'none'; }, 1800); }
+}
+
+function openSessionPanel(idx) {
+  const c = camps.find(x=>x.id===detailId); if (!c||!c.sessions[idx]) return;
+  sessionPanelIdx = idx;
+  sessionPanelIsNew = false;
+  const s = c.sessions[idx];
+  const displayNum = s.num || String(idx+1);
+  document.getElementById('sp-num').value = displayNum;
+  sessionMentions = s.mentions ? JSON.parse(JSON.stringify(s.mentions)) : {preachers:[],books:[],messages:[],camps:[]};
+  const tdE = document.getElementById('sp-title-display');
+  if (tdE) tdE.textContent = s.title || 'Enter session title...';
+  renderSessionLevelKeyStrip(s.level||'A');
+  
+  const bookOpts = bdhmBookOptions(s.book||'');
+  const tally = s.tally||0;
+  const tallyDone = tally >= 1;
+  const dateStr = s.lastListened ? ' · ' + fmtDate(s.lastListened) : '';
+  document.getElementById('sp-body').innerHTML =
+    '<div style="margin-bottom:18px;">'
+    + '<label style="font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink-muted);display:block;margin-bottom:6px;">Session Title</label>'
+    + '<input id="sp-title-body" type="text" value="' + esc(s.title||'') + '" oninput="var d=document.getElementById(\'sp-title-display\');if(d)d.textContent=this.value||\'Enter session title...\';" onblur="saveSessionPanelTitle(this.value)" style="width:100%;padding:10px 12px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:18px;font-weight:bold;font-family:var(--font);color:var(--ink);" />'
+    + '</div>'
+    + '<div class="session-panel-meta">'
+    + '<div class="session-panel-meta-field"><label>Book</label>'
+    + '<select id="sp-book" onchange="handleBookChange(this)">' + bdhmBookOptions(s.book||'') + '</select></div>'
+    + '<div class="session-panel-meta-field"><label>Chapter(s)</label>'
+    + '<div id="chapter-chips" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;min-height:20px;">' + renderChapterChipsHtml(s.chapter||'') + '</div>'
+    + '<div style="display:flex;gap:6px;">'
+    + '<input type="number" id="sp-chapter-input" min="1" max="150" placeholder="e.g. 3" style="width:70px;padding:8px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:14px;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addChapterChip();}" />'
+    + '<button type="button" onclick="addChapterChip()" style="background:var(--surface3);border:1px solid var(--border-strong);border-radius:var(--radius);padding:6px 10px;cursor:pointer;font-size:12px;white-space:nowrap;">+ Add</button>'
+    + '</div>'
+    + '<input type="hidden" id="sp-chapter" value="' + esc(s.chapter||'') + '" /></div>'
+    + '<div class="session-panel-meta-field"><label>Scripture Reference</label>'
+    + '<input id="sp-scripture" type="text" value="' + esc(s.scripture||'') + '" onblur="saveSessionPanelScripture(this.value)" /></div>'
+    + '<div class="session-panel-meta-field"><label>Session Duration</label>'
+    + '<input id="sp-duration" type="text" value="' + esc(s.duration||'') + '" onblur="saveSessionPanelDuration(this.value)" placeholder="00:00:00" /></div>'
+    + '<div class="session-panel-meta-field"><label>Year</label>'
+    + '<input id="sp-year" type="text" value="' + esc(s.year||'') + '" onblur="saveSessionPanelYear(this.value)" placeholder="e.g. 2024" style="width:90px;" /></div>'
+    + '<div class="session-panel-meta-field"><label>Country</label>'
+    + '<input id="sp-country" type="text" value="' + esc(s.country||'') + '" onblur="saveSessionPanelCountry(this.value)" placeholder="e.g. Ghana" /></div>'
+    + (isSingleMsgType(c) ? '<div class="session-panel-meta-field"><label>Session Link (URL)</label>'
+    + '<div style="display:flex;gap:10px;align-items:center;">'
+    + '<input id="sp-link" type="text" value="' + esc(s.link||'') + '" onblur="spLinkBlurExisting(this.value)" style="flex:1" />'
+    + (s.link ? '<a href="' + esc(s.link) + '" target="_blank" class="btn btn-gold" style="white-space:nowrap;font-size:14px;padding:10px 18px;">&#128279; Open</a>' : '')
+    + '</div></div>' : '')
+    + '</div>'
+    + '<div class="rte-wrap">' + '<div class="rte-toolbar">' + '<button type="button" class="rte-btn" onclick="rteCmd(\'bold\')" title="Bold"><b>B</b></button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'italic\')" title="Italic"><i>I</i></button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'underline\')" title="Underline"><u>U</u></button>' + '<span class="rte-divider"></span>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'formatBlock\',\'h2\')" title="Heading">H2</button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'formatBlock\',\'h3\')" title="Subheading">H3</button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'formatBlock\',\'p\')" title="Paragraph">¶</button>' + '<span class="rte-divider"></span>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'insertUnorderedList\')" title="Bullet list">• List</button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'insertOrderedList\')" title="Numbered list">1. List</button>' + '<button type="button" class="rte-btn" onclick="rteCmd(\'formatBlock\',\'blockquote\')" title="Quote">" Quote</button>' + '<span class="rte-divider"></span>' + '<select onchange="rteFontSize(this.value);this.value=\'\'" title="Font size" style="padding:3px 4px;border:1px solid var(--border-strong);border-radius:4px;font-size:12px;cursor:pointer;background:var(--surface);"><option value="">Size</option><option value="12px">Small</option><option value="15px">Normal</option><option value="18px">Large</option><option value="22px">X-Large</option></select>' + '<button type="button" class="rte-btn" onclick="rteClear()" title="Clear formatting">✕ Clear</button>' + '</div>'
+    + '<div class="session-panel-notes" id="sp-notes" contenteditable="true" oninput="saveSessionPanelNotesRTE()">' + (s.note||'') + '</div>'
+    + '</div>'
+    + '<div style="margin-top:16px;margin-bottom:16px;">'
+    + '<div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.8px;color:var(--ink-faint);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);">🪟 Windows</div>'
+    + '<div id="sp-windows-container"></div>'
+    + '</div>'
+    + buildMentionSection(s.mentions||null)
+    + '<div class="session-panel-tally" style="flex-wrap:wrap;gap:16px;">'
+    + '<div style="width:100%;display:flex;align-items:center;gap:10px;">'
+    + '<div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;color:var(--ink-muted);">Current Level</div>'
+    + levelBadge(s.level||'A', '')
+    + '<span style="font-size:14px;font-weight:bold;color:var(--ink);">' + esc(LEVELS[s.level||'A']?.label||'Level A') + '</span>'
+    + '<span style="font-size:13px;color:var(--ink-muted);">— ' + esc(LEVELS[s.level||'A']?.desc||'No impact') + '</span>'
+    + '</div>'
+    + '<div style="display:flex;align-items:center;gap:10px;">'
+    + '<span class="session-panel-tally-label">Receptivity</span>'
+    + '<div id="sp-session-stars" class="stars">' + sessionStarsHtml(idx, s.rating||0) + '</div>'
+    + '</div>'
+    + '<div style="display:flex;align-items:center;gap:10px;">'
+    + '<span class="session-panel-tally-label">Times Listened</span>'
+    + '<button class="tally-btn" style="width:34px;height:34px;font-size:20px;" onclick="spChangeTally(-1)">&#8722;</button>'
+    + '<span class="tally-count" id="sp-tally" style="font-size:24px;">' + tally + '</span>'
+    + '<button class="tally-btn" style="width:34px;height:34px;font-size:20px;" onclick="spChangeTally(1)">&#43;</button>'
+    + (tallyDone ? '<span class="tally-done" style="font-size:15px;">&#10003; Listened' + dateStr + '</span>' : '')
+    + '</div>'
+    + '</div>'
+    + '<div style="margin-top:20px;padding-top:20px;border-top:2px solid var(--border);display:flex;gap:10px;align-items:center;">'
+    + '<button class="btn btn-gold" style="font-size:16px;padding:12px 28px;" onclick="saveExistingSessionFromPanel()">Save</button>'
+    + '<span id="sp-saved-msg" style="font-size:14px;color:#2a8a2a;display:none;">&#10003; Saved</span>'
+    + '</div>';
+  document.getElementById('session-overlay').classList.add('open');
+  renderCampWindows();
+}
+
+function closeSessionPanel() {
+  document.getElementById('session-overlay').classList.remove('open');
+  sessionPanelIdx = null;
+  sessionPanelIsNew = false;
+  const c = camps.find(x=>x.id===detailId);
+  if (!c) return;
+  // Single-session camp: go back to grid, not detail (avoids re-opening session)
+  if ((c.sessions||[]).length <= 1) {
+    document.getElementById('detail-overlay').classList.remove('open');
+    detailId = null;
+  } else {
+    openDetailDirect(detailId);
+  }
+}
+
+function saveSessionPanelNum(val) {
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].num = val.trim() || String(sessionPanelIdx+1); save();
+}
+function saveSessionPanelTitle(val) {
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].title = val.trim(); save();
+}
+function saveSessionPanelBook(val) {
+  if (sessionPanelIsNew||val==='_add_new_') return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].book = val; save();
+}
+function saveSessionPanelChapter(val) {
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].chapter = (val||'').trim(); save();
+}
+function saveSessionPanelScripture(val) {
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].scripture = val.trim(); save();
+}
+function saveSessionPanelCountry(val) {
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].country = val.trim(); save();
+}
+
+function saveSessionPanelYear(val) {
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].year = val.trim(); save(); renderDetailSessions();
+}
+
+function saveSessionPanelDuration(val) {
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].duration = val.trim();
+  // Recalculate camp total time from sessions
+  recalcCampDuration(c);
+  save(); renderCamps();
+}
+
+function saveExistingSessionFromPanel() {
+  // Force save all fields in case user didn't blur them
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  const s = c.sessions[sessionPanelIdx];
+  const titleEl = document.getElementById('sp-title-body') || document.getElementById('sp-title');
+  if (titleEl) s.title = titleEl.value.trim();
+  s.chapter = getChapterValue();
+  const yearEl = document.getElementById('sp-year');
+  if (yearEl) s.year = yearEl.value.trim();
+  // Level is saved immediately on click, but also capture from picker state
+  const lp = document.getElementById('sp-level-picker');
+  if (lp) {
+    const active = lp.querySelector('[style*="scale(1.25)"]');
+    if (active) s.level = active.textContent.trim();
+  }
+  const bookEl = document.getElementById('sp-book');
+  const scipEl = document.getElementById('sp-scripture');
+  const durEl = document.getElementById('sp-duration');
+  const linkEl = document.getElementById('sp-link');
+  const notesEl = document.getElementById('sp-notes');
+  if (bookEl && bookEl.value !== '_add_new_') s.book = bookEl.value;
+  if (scipEl) s.scripture = scipEl.value.trim();
+  if (durEl) s.duration = durEl.value.trim();
+  if (linkEl) s.link = linkEl.value.trim();
+  if (notesEl) s.note = notesEl.innerHTML;
+  recalcCampDuration(c);
+  save(); renderCamps();
+  const msg = document.getElementById('sp-saved-msg');
+  if (msg) { msg.style.display = 'inline'; setTimeout(() => { msg.style.display = 'none'; }, 1800); }
+}
+
+function recalcCampDuration(c) {
+  const totalSecs = (c.sessions||[]).reduce((sum, s) => sum + parseDurationToSecs(s.duration||''), 0);
+  if (totalSecs > 0) {
+    const h = Math.floor(totalSecs / 3600);
+    const m = Math.floor((totalSecs % 3600) / 60);
+    const s2 = totalSecs % 60;
+    c.duration = (h > 0 ? h + ':' : '') + String(m).padStart(h>0?2:1,'0') + ':' + String(s2).padStart(2,'0');
+  }
+}
+
+function formatDurInput(el) {
+  // User types digits only e.g. 13245 → auto formats to 1:32:45
+  let raw = el.value.replace(/[^0-9]/g, '');
+  if (raw.length > 6) raw = raw.slice(-6);
+  let formatted = '';
+  if (raw.length <= 2) {
+    formatted = raw;
+  } else if (raw.length <= 4) {
+    formatted = raw.slice(0,-2) + ':' + raw.slice(-2);
+  } else {
+    const h = raw.slice(0,-4);
+    const m = raw.slice(-4,-2);
+    const s = raw.slice(-2);
+    formatted = h + ':' + m + ':' + s;
+  }
+  el.value = formatted;
+}
+
+function parseDurationToSecs(d) {
+  if (!d) return 0;
+  d = d.trim();
+  // h:mm:ss or m:ss
+  const colons = (d.match(/:/g)||[]).length;
+  if (colons === 2) {
+    const [h,m,s] = d.split(':').map(Number);
+    return (h||0)*3600 + (m||0)*60 + (s||0);
+  }
+  if (colons === 1) {
+    const [m,s] = d.split(':').map(Number);
+    return (m||0)*60 + (s||0);
+  }
+  // plain minutes
+  const mins = parseFloat(d);
+  if (!isNaN(mins)) return Math.round(mins * 60);
+  return 0;
+}
+
+function chapterOptions(selected) {
+  let opts = '<option value="">—</option>';
+  for (let i = 1; i <= 150; i++) {
+    opts += '<option value="' + i + '"' + (String(i) === String(selected) ? ' selected' : '') + '>' + i + '</option>';
+  }
+  opts += '<option value="_other_"' + (selected && isNaN(Number(selected)) && selected !== '' ? ' selected' : '') + '>Other...</option>';
+  return opts;
+}
+
+function handleChapterChange(sel, isExisting) {
+  if (sel.value === '_other_') {
+    const val = prompt('Enter chapter:');
+    if (!val || !val.trim()) { sel.value = ''; return; }
+    sel.value = '_other_';
+    // Store in a sibling hidden input
+    const hidden = document.getElementById('sp-chapter-custom');
+    if (hidden) hidden.value = val.trim();
+    if (isExisting) saveSessionPanelChapter(val.trim());
+  } else {
+    const hidden = document.getElementById('sp-chapter-custom');
+    if (hidden) hidden.value = '';
+    if (isExisting) saveSessionPanelChapter(sel.value);
+  }
+}
+
+function renderChapterChipsHtml(chapterVal) {
+  if (!chapterVal) return '';
+  const chapters = chapterVal.split(',').map(c=>c.trim()).filter(Boolean);
+  return chapters.map((ch,i) =>
+    '<span style="background:var(--card-header);color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:bold;display:inline-flex;align-items:center;gap:4px;">'
+    + ch
+    + ' <button onclick="removeChapterChip(' + i + ')" style="background:none;border:none;cursor:pointer;color:rgba(255,255,255,0.7);font-size:11px;padding:0;line-height:1;">✕</button>'
+    + '</span>'
+  ).join('');
+}
+
+function addChapterChip() {
+  const inp = document.getElementById('sp-chapter-input');
+  const hidden = document.getElementById('sp-chapter');
+  if (!inp || !inp.value.trim()) return;
+  const val = inp.value.trim(); inp.value = '';
+  const current = hidden && hidden.value ? hidden.value.split(',').map(c=>c.trim()).filter(Boolean) : [];
+  if (!current.includes(val)) current.push(val);
+  current.sort((a,b) => parseInt(a)-parseInt(b));
+  if (hidden) hidden.value = current.join(',');
+  const wrap = document.getElementById('chapter-chips');
+  if (wrap) wrap.innerHTML = renderChapterChipsHtml(current.join(','));
+  if (!sessionPanelIsNew) { const c2=camps.find(x=>x.id===detailId); if(c2&&sessionPanelIdx!==null){c2.sessions[sessionPanelIdx].chapter=current.join(',');save();} }
+}
+
+function removeChapterChip(idx) {
+  const hidden = document.getElementById('sp-chapter');
+  const current = hidden && hidden.value ? hidden.value.split(',').map(c=>c.trim()).filter(Boolean) : [];
+  current.splice(idx,1);
+  if (hidden) hidden.value = current.join(',');
+  const wrap = document.getElementById('chapter-chips');
+  if (wrap) wrap.innerHTML = renderChapterChipsHtml(current.join(','));
+  if (!sessionPanelIsNew) { const c2=camps.find(x=>x.id===detailId); if(c2&&sessionPanelIdx!==null){c2.sessions[sessionPanelIdx].chapter=current.join(',');save();} }
+}
+
+function getChapterValue() {
+  const sel = document.getElementById('sp-chapter');
+  if (!sel) return '';
+  if (sel.value === '_other_') {
+    const hidden = document.getElementById('sp-chapter-custom');
+    return hidden ? hidden.value.trim() : '';
+  }
+  return sel.value === '--' ? '' : sel.value;
+}
+
+function extractYTId(url) {
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/))([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+async function autoFetchYTDuration(url, isExisting) {
+  const hint = document.getElementById('sp-dur-hint');
+  const durEl = document.getElementById('sp-duration');
+  if (!durEl) return;
+  // Don't overwrite if user already typed something
+  const ytId = extractYTId(url);
+  if (!ytId) return;
+  if (hint) hint.textContent = 'fetching…';
+  try {
+    // Use noembed to get video info (no API key needed)
+    const res = await fetch('https://noembed.com/embed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + ytId));
+    const data = await res.json();
+    // noembed doesn't give duration, but we can try YouTube's oembed duration field
+    // Fall back: try to fetch duration via youtube-nocookie oEmbed
+    // Actually use the youtube duration from a public CORS proxy isn't reliable
+    // Best approach: show the video thumbnail and let user confirm; or use ytdlp-style
+    // Most reliable without an API key: just clear the hint
+    if (data && data.title && !durEl.value) {
+      // We can at least confirm it's a valid YT link
+      if (hint) hint.textContent = '✓ Valid YT link — enter duration manually or it will auto-sum';
+    } else if (hint) hint.textContent = '';
+  } catch(e) {
+    if (hint) hint.textContent = '';
+  }
+  if (isExisting) saveSessionPanelLink(url);
+}
+
+function spLinkBlurExisting(val) {
+  saveSessionPanelLink(val);
+  autoFetchYTDuration(val, true);
+}
+
+function saveSessionPanelLink(val) {
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].link = val.trim(); save();
+}
+function renderSessionLevelKeyStrip(currentLevel) {
+  const strip = document.getElementById('sp-level-key-strip');
+  if (!strip) return;
+  strip.innerHTML = LEVEL_KEYS.map(l => {
+    const active = l === currentLevel;
+    return '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;">'
+      + '<span class="level-badge level-' + l + '" style="width:' + (active?'30':'24') + 'px;height:' + (active?'30':'24') + 'px;font-size:' + (active?'13':'11') + 'px;' + (active?'':'opacity:0.5;') + '">' + l + '</span>'
+      + '<span style="font-size:8px;color:rgba(255,255,255,0.5);text-align:center;max-width:36px;line-height:1.2;">' + esc((LEVELS[l]&&LEVELS[l].desc||'').split(' ').slice(0,2).join(' ')) + '</span>'
+      + '</div>';
+  }).join('');
+}
+
+function saveSessionPanelNotes(val) {
+  // legacy shim — kept for safety
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  c.sessions[sessionPanelIdx].note = val; save();
+}
+function saveSessionPanelNotesRTE() {
+  if (sessionPanelIsNew) return;
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  const el = document.getElementById('sp-notes');
+  if (el) { c.sessions[sessionPanelIdx].note = el.innerHTML; save(); }
+}
+function rteFontSize(size) {
+  if (!size) return;
+  document.execCommand('fontSize', false, '7');
+  const notes = document.getElementById('sp-notes');
+  if (notes) {
+    notes.querySelectorAll('font[size="7"]').forEach(el => {
+      el.removeAttribute('size');
+      el.style.fontSize = size;
+    });
+  }
+  saveSessionPanelNotesRTE();
+}
+
+function rteCmd(cmd, val) {
+  const notes = document.getElementById('sp-notes');
+  notes.focus();
+  // Toggle blockquote — if already in a blockquote, switch back to paragraph
+  if (cmd === 'formatBlock' && val === 'blockquote') {
+    const sel = window.getSelection();
+    if (sel && sel.anchorNode) {
+      let node = sel.anchorNode;
+      while (node && node !== notes) {
+        if (node.nodeName === 'BLOCKQUOTE') {
+          document.execCommand('formatBlock', false, 'p');
+          saveSessionPanelNotesRTE();
+          return;
+        }
+        node = node.parentNode;
+      }
+    }
+  }
+  document.execCommand(cmd, false, val||null);
+  saveSessionPanelNotesRTE();
+}
+function rteClear() {
+  document.getElementById('sp-notes').focus();
+  document.execCommand('removeFormat', false, null);
+  document.execCommand('formatBlock', false, 'p');
+}
+function spChangeTally(d) {
+  const c = camps.find(x=>x.id===detailId); if (!c||sessionPanelIdx===null) return;
+  const s = c.sessions[sessionPanelIdx];
+  s.tally = Math.max(0, (s.tally||0) + d);
+  if (d > 0) {
+    s.lastListened = new Date().toISOString();
+    c.lastListened = new Date().toISOString();
+    // Auto-advance level by tally
+    s.level = levelFromTally(s.tally||0);
+  }
+  save(); renderCamps(); buildDynamicFilters();
+  const el = document.getElementById('sp-tally'); if (el) el.textContent = s.tally;
+  // Update level picker display
+  const lp = document.getElementById('sp-level-picker');
+  if (lp) lp.innerHTML = LEVEL_KEYS.map(l => '<span class="level-badge level-' + l + '" title="' + esc(LEVELS[l].label) + ': ' + esc(LEVELS[l].desc) + '" style="' + ((s.level||'A')===l?'transform:scale(1.25);box-shadow:0 2px 8px rgba(0,0,0,0.25);':'opacity:0.5;') + '">' + l + '</span>').join('');
+}
+
+function updateTodayCount() {
+  const today = new Date().toISOString().slice(0,10);
+  let count = 0, secs = 0;
+  camps.forEach(c => {
+    (c.sessions||[]).forEach(s => {
+      if (s.lastListened && s.lastListened.slice(0,10) === today) {
+        count++; secs += parseDurationToSecs(s.duration||'');
+      }
+    });
+  });
+  const el = document.getElementById('today-count');
+  const numEl = document.getElementById('today-sess-num');
+  const timeEl = document.getElementById('today-time-str');
+  if (el && numEl) {
+    if (count > 0) {
+      el.style.display = 'flex';
+      numEl.textContent = count;
+      if (timeEl) timeEl.textContent = secs > 0 ? secsToHM(secs) : '';
+    } else {
+      el.style.display = 'none';
+    }
+  }
+  // Set header date
+  const dateEl = document.getElementById('header-date');
+  if (dateEl) {
+    const d = new Date();
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    dateEl.innerHTML = days[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  }
+}
+
+function secsToHM(secs) {
+  const h = Math.floor(secs/3600), m = Math.floor((secs%3600)/60);
+  if (h > 0) return h + 'h ' + m + 'm';
+  return m + 'm';
+}
+
+function renderReport(selectedMonth) {
+  const rc = document.getElementById('report-container');
+  const today = new Date();
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const allMonthsSet = new Set();
+  const dailyMap = {}, monthlyMap = {}, weeklyMap = {};
+
+  camps.forEach(c => {
+    (c.sessions||[]).forEach(s => {
+      if (!s.lastListened) return;
+      const d = s.lastListened.slice(0,10);
+      const mo = s.lastListened.slice(0,7);
+      const secs = parseDurationToSecs(s.duration||'');
+      allMonthsSet.add(mo);
+      if (!dailyMap[d]) dailyMap[d] = {sessions:0, secs:0, items:[]};
+      dailyMap[d].sessions++; dailyMap[d].secs += secs;
+      dailyMap[d].items.push({camp:c.name, session:s.title, level:s.level||'A', secs, book:s.book, chapter:s.chapter});
+      if (!monthlyMap[mo]) monthlyMap[mo] = {sessions:0, secs:0, categories:new Set(), books:new Set(), items:[]};
+      monthlyMap[mo].sessions++; monthlyMap[mo].secs += secs;
+      if (c.category) monthlyMap[mo].categories.add(c.category);
+      if (s.book) monthlyMap[mo].books.add(s.book);
+      monthlyMap[mo].items.push({camp:c.name, campId:c.id, session:s.title, level:s.level||'A', secs, book:s.book, chapter:s.chapter, date:d});
+      const dt = new Date(d);
+      const wk = dt.getFullYear() + '-W' + String(getISOWeek(dt)).padStart(2,'0');
+      if (!weeklyMap[wk]) weeklyMap[wk] = 0;
+      weeklyMap[wk] += secs;
+    });
+  });
+
+  const allMonths = [...allMonthsSet].sort().reverse();
+  const thisMonth = today.toISOString().slice(0,7);
+  const activeMo = selectedMonth || thisMonth;
+  const mData = monthlyMap[activeMo]||{sessions:0,secs:0,categories:new Set(),books:new Set(),items:[]};
+
+  const totalSess = Object.values(dailyMap).reduce((s,v)=>s+v.sessions,0);
+  const totalSecs = Object.values(dailyMap).reduce((s,v)=>s+v.secs,0);
+  const weekKey = today.getFullYear() + '-W' + String(getISOWeek(today)).padStart(2,'0');
+
+  // Month selector HTML
+  const monthSelectorOpts = allMonths.map(m => {
+    const [y,mo] = m.split('-');
+    return '<option value="'+m+'"'+(m===activeMo?' selected':'')+'>'+monthNames[parseInt(mo)-1]+' '+y+'</option>';
+  }).join('');
+  const monthSelector = allMonths.length
+    ? '<select onchange="renderReport(this.value)" style="font-size:14px;padding:6px 12px;border-radius:var(--radius);border:1px solid var(--border-strong);">'
+      + '<option value="">All Time</option>' + monthSelectorOpts + '</select>'
+    : '';
+
+  // Levels breakdown across all sessions (or filtered month)
+  const items = activeMo && monthlyMap[activeMo] ? monthlyMap[activeMo].items : Object.values(dailyMap).flatMap(v=>v.items||[]);
+  const levelCount = {};
+  LEVEL_KEYS.forEach(l => levelCount[l] = 0);
+  items.forEach(it => { levelCount[it.level||'A'] = (levelCount[it.level||'A']||0) + 1; });
+
+  // Level breakdown by category
+  const catLevelMap = {};
+  camps.forEach(c => {
+    if (!c.category) return;
+    (c.sessions||[]).forEach(s => {
+      if (!s.lastListened) return;
+      if (activeMo && s.lastListened.slice(0,7) !== activeMo && activeMo !== '') return;
+      if (!catLevelMap[c.category]) catLevelMap[c.category] = {};
+      const l = s.level||'A';
+      catLevelMap[c.category][l] = (catLevelMap[c.category][l]||0) + 1;
+    });
+  });
+
+  // What I've listened to (sorted by date)
+  const listenedItems = mData.items.slice().sort((a,b) => b.date.localeCompare(a.date));
+
+  rc.innerHTML = `
+  <div style="padding:24px;max-width:1200px;margin:0 auto;">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;flex-wrap:wrap;">
+      <div style="font-size:24px;font-weight:bold;font-family:var(--font);color:var(--card-header);">&#128202; Report</div>
+      ${monthSelector}
+      <div style="margin-left:auto;font-size:13px;color:var(--ink-muted);">${activeMo ? monthNames[parseInt(activeMo.split('-')[1])-1]+' '+activeMo.split('-')[0] : 'All Time'}</div>
+    </div>
+
+    <div class="report-grid" style="margin-bottom:28px;">
+      <div class="report-card">
+        <h3>Summary</h3>
+        <div class="report-stat"><span>Sessions Listened</span><span class="report-stat-val">${activeMo ? mData.sessions : totalSess}</span></div>
+        <div class="report-stat"><span>Time Listened</span><span class="report-stat-val">${secsToHM(activeMo ? mData.secs : totalSecs)}</span></div>
+        ${activeMo ? '' : '<div class="report-stat"><span>This Week</span><span class="report-stat-val">'+secsToHM(weeklyMap[weekKey]||0)+'</span></div>'}
+        <div class="report-stat"><span>Categories</span><span class="report-stat-val" style="font-size:13px;">${[...mData.categories].join(', ')||'—'}</span></div>
+        <div class="report-stat"><span>Books</span><span class="report-stat-val" style="font-size:13px;">${[...mData.books].join(', ')||'—'}</span></div>
+      </div>
+      <div class="report-card">
+        <h3>Level Breakdown</h3>
+        ${LEVEL_KEYS.map(l => {
+          const n = levelCount[l]||0;
+          const pct = items.length ? Math.round(n/items.length*100) : 0;
+          return '<div class="report-stat">'
+            + '<span style="display:flex;align-items:center;gap:8px;">'
+            + levelBadge(l,'') + ' <span style="font-size:13px;color:var(--ink-muted);">' + esc(LEVELS[l].desc) + '</span></span>'
+            + '<span class="report-stat-val">' + n + (n>0?' <span style="font-size:11px;font-weight:normal;color:var(--ink-muted);">('+pct+'%)</span>':'') + '</span>'
+            + '</div>';
+        }).join('')}
+      </div>
+      <div class="report-card">
+        <h3>Levels by Category</h3>
+        ${Object.entries(catLevelMap).length ? Object.entries(catLevelMap).map(([cat,lm]) => {
+          const highest = LEVEL_KEYS.slice().reverse().find(l => lm[l]>0)||'A';
+          const counts = LEVEL_KEYS.filter(l=>lm[l]>0).map(l=>'<span style="display:inline-flex;align-items:center;gap:2px;margin-right:4px;">'+levelBadge(l,'')+' '+lm[l]+'</span>').join('');
+          return '<div class="report-stat"><span style="font-weight:bold;">' + esc(cat) + '</span><span style="font-size:12px;">' + counts + '</span></div>';
+        }).join('') : '<div style="color:var(--ink-faint);font-size:13px;">No data yet</div>'}
+      </div>
+    </div>
+
+    <div class="report-section-title">What I've Listened To${activeMo ? ' — '+monthNames[parseInt(activeMo.split('-')[1])-1]+' '+activeMo.split('-')[0] : ''}</div>
+    ${listenedItems.length ? `
+    <table class="report-table" style="margin-bottom:28px;">
+      <thead><tr><th>Date</th><th>Camp</th><th>Session</th><th>Level</th><th>Book / Ch.</th><th>Time</th></tr></thead>
+      <tbody>
+        ${listenedItems.map(it => `<tr>
+          <td style="white-space:nowrap;">${it.date}</td>
+          <td style="font-weight:bold;">${esc(it.camp)}</td>
+          <td>${esc(it.session)||'—'}</td>
+          <td>${levelBadge(it.level,'')}</td>
+          <td style="font-size:12px;">${it.book?esc(it.book):''}${it.chapter?' ch.'+esc(it.chapter):''}</td>
+          <td>${it.secs?secsToHM(it.secs):'—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>` : '<div style="color:var(--ink-faint);padding:16px 0;">No sessions listened to ${activeMo?\'in this month\':\'yet\'}.</div>'}
+
+    <div class="report-section-title">Sessions Per Day</div>
+    <table class="report-table" style="margin-bottom:28px;">
+      <thead><tr><th>Date</th><th>Sessions</th><th>Time</th></tr></thead>
+      <tbody>
+        ${Object.entries(dailyMap).filter(([d])=>!activeMo||d.startsWith(activeMo)).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,60).map(([d,v])=>{
+          const dt = new Date(d);
+          return '<tr><td>'+dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'</td><td>'+v.sessions+'</td><td>'+secsToHM(v.secs)+'</td></tr>';
+        }).join('')||'<tr><td colspan="3" style="color:var(--ink-faint);">No activity yet</td></tr>'}
+      </tbody>
+    </table>
+
+    <div class="report-section-title">Monthly Summary</div>
+    <table class="report-table">
+      <thead><tr><th>Month</th><th>Sessions</th><th>Time</th><th>Categories</th><th>Books</th></tr></thead>
+      <tbody>
+        ${Object.entries(monthlyMap).sort((a,b)=>b[0].localeCompare(a[0])).map(([mo,v])=>{
+          const [y,m] = mo.split('-');
+          return '<tr'+(mo===activeMo?' style="background:var(--gold-light);"':'')+'>'+
+            '<td style="font-weight:bold;">'+monthNames[parseInt(m)-1]+' '+y+'</td>'+
+            '<td>'+v.sessions+'</td><td>'+secsToHM(v.secs)+'</td>'+
+            '<td style="font-size:12px;">'+[...v.categories].join(', ')+'</td>'+
+            '<td style="font-size:12px;">'+[...v.books].join(', ')+'</td></tr>';
+        }).join('')||'<tr><td colspan="5" style="color:var(--ink-faint);">No data yet</td></tr>'}
+      </tbody>
+    </table>
+
+    <div class="report-section-title" style="margin-top:28px;">Level Thresholds — listens needed per level</div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+      ${LEVEL_KEYS.map(l => {
+        const th = getLevelThresholds();
+        return '<div style="display:flex;align-items:center;gap:6px;">'
+          + '<span class="level-badge level-' + l + '" style="width:28px;height:28px;font-size:13px;">' + l + '</span>'
+          + '<input type="number" min="1" max="200" value="' + th[l] + '" style="width:52px;padding:4px 7px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:13px;text-align:center;" onchange="saveLevelThresholdField(\'' + l + '\',this.value)" />'
+          + '<span style="font-size:11px;color:var(--ink-faint);">listens</span>'
+          + '</div>';
+      }).join('')}
+      <span style="font-size:11px;color:var(--ink-faint);">Changes apply immediately.</span>
+    </div>
+  </div>`;
+}
+
+function getISOWeek(d) {
+  const dt = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  dt.setUTCDate(dt.getUTCDate() + 4 - (dt.getUTCDay()||7));
+  const yearStart = new Date(Date.UTC(dt.getUTCFullYear(),0,1));
+  return Math.ceil((((dt-yearStart)/86400000)+1)/7);
+}
+
+
+/* ═══════════════════════════════════════
+   MENTIONS REPORT
+   ═══════════════════════════════════════ */
+const BIBLE_BOOKS = [
+  'Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth',
+  '1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra',
+  'Nehemiah','Esther','Job','Psalms','Psalm','Proverbs','Ecclesiastes','Song of Solomon',
+  'Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah',
+  'Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi',
+  'Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians',
+  'Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians',
+  '1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter',
+  '1 John','2 John','3 John','Jude','Revelation'
+];
+
+function parseMentions() {
+  const bookMap = {};
+  function addRef(book, chapter, ref, campName, sessionTitle, campId) {
+    const b = book.trim();
+    if (!bookMap[b]) bookMap[b] = { total:0, chapters:{} };
+    bookMap[b].total++;
+    const ch = (chapter||'').toString().trim() || '—';
+    if (!bookMap[b].chapters[ch]) bookMap[b].chapters[ch] = { total:0, refs:[] };
+    bookMap[b].chapters[ch].total++;
+    bookMap[b].chapters[ch].refs.push({ ref:ref||'', camp:campName, session:sessionTitle, campId });
+  }
+  function extractRefs(text, campName, sessionTitle, campId) {
+    if (!text) return;
+    // Strip HTML tags first
+    const plain = text.replace(/<[^>]+>/g,' ');
+    const refRe = /\b((?:\d\s)?[A-Z][a-z]+(?:\s[A-Z][a-z]+)?)\s+(\d{1,3})(?::(\d{1,3})(?:[–\-]\d{1,3})?)?\b/g;
+    let m;
+    while ((m = refRe.exec(plain)) !== null) {
+      const candidate = m[1];
+      const matched = BIBLE_BOOKS.find(b => b.toLowerCase() === candidate.toLowerCase());
+      if (matched) {
+        const ch = m[2];
+        const vs = m[3] ? m[2]+':'+m[3] : m[2];
+        addRef(matched, ch, matched+' '+vs, campName, sessionTitle, campId);
+      }
+    }
+  }
+  camps.forEach(c => {
+    if (c.verse) extractRefs(c.verse, c.name, '(camp verse)', c.id);
+    (c.sessions||[]).forEach(s => {
+      if (s.scripture) extractRefs(s.scripture, c.name, s.title||'', c.id);
+      if (s.note) extractRefs(s.note, c.name, s.title||'', c.id);
+    });
+  });
+  return bookMap;
+}
+
+const BIBLE_ORDER = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
+
+function renderMentions() {
+  const mc = document.getElementById('mentions-container');
+  if (!mc) return;
+
+  // Gather all @ mentions across all sessions
+  const data = {preachers:{}, books:{}, messages:{}, camps:{}};
+  camps.forEach(c => {
+    (c.sessions||[]).forEach(s => {
+      const m = s.mentions || {};
+      const addTo = (key, val) => {
+        if (!data[key][val]) data[key][val] = [];
+        data[key][val].push({camp: c.name, campId: c.id, session: s.title||'Untitled'});
+      };
+      (m.preachers||[]).forEach(v => addTo('preachers', v));
+      (m.books||[]).forEach(v => addTo('books', v));
+      (m.messages||[]).forEach(v => addTo('messages', v));
+      (m.camps||[]).forEach(v => addTo('camps', v));
+    });
+  });
+
+  const total = Object.values(data).reduce((n,g) => n + Object.keys(g).length, 0);
+  if (!total) {
+    mc.innerHTML = '<div style="padding:48px;text-align:center;color:var(--ink-faint);font-size:15px;">No @ mentions yet.<br><span style="font-size:13px;">Add mentions to sessions using the @ Mentions section at the bottom of each session.</span></div>';
+    return;
+  }
+
+  const sectionConfig = [
+    {key:'preachers', label:'👤 Preacher',  cls:'mention-preacher'},
+    {key:'books',     label:'📖 Book',       cls:'mention-book'},
+    {key:'messages',  label:'🎧 Message',   cls:'mention-message'},
+    {key:'camps',     label:'⛺ Camp',       cls:'mention-camp'}
+  ];
+
+  const renderSection = ({key, label, cls}) => {
+    const group = data[key];
+    let entries = Object.entries(group);
+    if (!entries.length) return '';
+
+    // Sort books in Bible order, everything else by count desc
+    if (key === 'books') {
+      entries.sort((a,b) => {
+        const ai = BIBLE_ORDER.findIndex(b2 => a[0].toLowerCase().includes(b2.toLowerCase()));
+        const bi = BIBLE_ORDER.findIndex(b2 => b[0].toLowerCase().includes(b2.toLowerCase()));
+        if (ai >= 0 && bi >= 0) return ai - bi;
+        if (ai >= 0) return -1;
+        if (bi >= 0) return 1;
+        return b[1].length - a[1].length;
+      });
+    } else {
+      entries.sort((a,b) => b[1].length - a[1].length);
+    }
+
+    const rows = entries.map(([name, refs]) =>
+      '<tr style="cursor:pointer;" onclick="filterByMention(\'' + esc(name).replace(/'/g,"\\'") + '\')">'
+      + '<td><span class="mention-chip ' + cls + '">' + esc(name) + '</span></td>'
+      + '<td style="font-size:13px;color:var(--ink-muted);">' + refs.length + ' mention' + (refs.length!==1?'s':'') + '</td>'
+      + '<td style="font-size:12px;color:var(--ink-faint);">' + [...new Set(refs.map(r=>r.camp))].slice(0,3).map(n=>esc(n)).join(', ') + (refs.length > 3 ? '…' : '') + '</td>'
+      + '</tr>'
+    ).join('');
+
+    return '<div style="margin-bottom:28px;">'
+      + '<div style="font-size:14px;font-weight:bold;color:var(--card-header);margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid var(--card-header);">' + label + ' <span style="font-size:12px;font-weight:normal;color:var(--ink-muted);">(' + entries.length + ')</span></div>'
+      + '<table class="report-table"><thead><tr><th>Name</th><th>Mentions</th><th>Camps</th></tr></thead>'
+      + '<tbody>' + rows + '</tbody></table>'
+      + '</div>';
+  };
+
+  mc.innerHTML = '<div style="padding:20px 24px;max-width:900px;margin:0 auto;">'
+    + '<div style="font-size:22px;font-weight:bold;font-family:var(--font);color:var(--card-header);margin-bottom:20px;">@ Mentions</div>'
+    + sectionConfig.map(renderSection).join('')
+    + '</div>';
+}
+
+function filterByMention(val) {
+  setView('grid');
+  const inp = document.getElementById('search-input');
+  if (inp) { inp.value = val; }
+  renderCamps();
+}
+
+loadCamps();
+refreshLevels();
+buildAZBar();
+buildDynamicFilters();
+renderCamps();
+updateTodayCount();
+renderCampDayWidget();
+initYTKeyUI();
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('session-overlay').classList.contains('open')) { closeSessionPanel(); }
+    else { closeDetail(); }
+  }
+});
+
+</script>
+</body>
+</html>
